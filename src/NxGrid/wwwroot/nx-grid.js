@@ -962,9 +962,9 @@ class NxGrid {
                             const cellAlpha = getCssAlpha(cellBgStr);
                             if (selRgb) {
                                 cell.dataset.selSavedStyle = cell.getAttribute('style');
-                                if (isFrozen) {
-                                    // Frozen (sticky) cells need an opaque base so scrolled content
-                                    // can't bleed through. Keep background-color:inherit and apply
+                                if (isFrozen && (cell.style.backgroundColor === 'inherit' || !cellRgb || cellAlpha < 1)) {
+                                    // Frozen (sticky) cells without an opaque color of their own need an opaque
+                                    // base so scrolled content can't bleed through. Keep background-color:inherit and apply
                                     // selection + any existing tint as stacked background-image layers.
                                     const curStyle = cell.getAttribute('style') || '';
                                     const existingImg = curStyle.match(/background-image\s*:\s*([^;]+)/i);

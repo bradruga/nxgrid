@@ -66,7 +66,7 @@ public partial class NxGrid<T>
                 baseStyle = RemoveBgColorFromStyle(baseStyle) + $"background-color:inherit;background-image:{frozenVarLayer};";
             }
             else if (!CssVarNameRegex.IsMatch(baseStyle) &&
-                TryExtractLastHexBgColor(baseStyle, out var frozenHex) &&
+                TryExtractHexBgColor(baseStyle, out var frozenHex) &&
                 IsPartiallyTransparent(frozenHex!))
             {
                 var m = RgbRegex.Match(frozenHex!.Trim());
@@ -166,18 +166,9 @@ public partial class NxGrid<T>
         return css.Length > 0 ? css : null;
     }
 
-    private static bool TryExtractHexBgColor(string style, out string? hex)
-    {
-        hex = null;
-        var m = BgColorExtractRegex.Match(style);
-        if (!m.Success) return false;
-        hex = m.Groups[1].Value;
-        return true;
-    }
-
     // Returns the LAST background-color value in a style string, matching CSS cascade
     // order where a later declaration overrides an earlier one in inline styles.
-    private static bool TryExtractLastHexBgColor(string style, out string? hex)
+    private static bool TryExtractHexBgColor(string style, out string? hex)
     {
         hex = null;
         var matches = BgColorExtractRegex.Matches(style);

@@ -784,4 +784,49 @@ public class NxGridRenderFeaturesTests : BunitContext
         // The unfrozen cell keeps its var() background-color as before.
         Assert.That(cut.FindAll(".nx-grid-row .nx-grid-cell")[1].GetAttribute("style"), Does.Contain("background-color:var(--x)"));
     }
+
+    // ── Selection blending on frozen cells with a CellStyle background ────────
+
+    // Selects both rows of the first column; returns the background declarations of the anchor and the other cell.
+    private static async Task<(string Anchor, string Selected)> SelectFirstColumn(IRenderedComponent<NxGrid<Row>> cut)
+    {
+        await cut.FindAll(".nx-grid-row")[0].QuerySelector(".nx-grid-cell")!.TriggerEventAsync("onmousedown", new Microsoft.AspNetCore.Components.Web.MouseEventArgs { Button = 0 });
+        await cut.FindAll(".nx-grid-row")[1].QuerySelector(".nx-grid-cell")!.TriggerEventAsync("onmousedown", new Microsoft.AspNetCore.Components.Web.MouseEventArgs { Button = 0, ShiftKey = true });
+        var styles = FirstColumnStyles(cut);
+        return (Backgrounds(styles[0]), Backgrounds(styles[1]));
+
+        static string Backgrounds(string style) => string.Concat(
+            System.Text.RegularExpressions.Regex.Matches(style, @"background-(color|image)\s*:[^;]+;").Select(m => m.Value));
+    }
+
+    [Test]
+    public async Task FrozenCell_HostBackground_BlendsWithSelectionLikeUnfrozen()
+    {
+        Func<Row, NxGridColumn<Row>, NxGridCellStyle?> yellow = (_, _) => new NxGridCellStyle { Style = "background-color:#ffff00;color:#000000;" };
+        var frozen = await SelectFirstColumn(RenderFrozenReadOnly(frozen: true, editableGetter: (_, _) => true, cellStyle: yellow));
+        var unfrozen = await SelectFirstColumn(RenderFrozenReadOnly(frozen: false, editableGetter: (_, _) => true, cellStyle: yellow));
+
+        Assert.That(unfrozen.Selected, Does.StartWith("background-color:#").And.Not.Contain("#ffff00"));
+        Assert.That(frozen.Selected, Is.EqualTo(unfrozen.Selected));
+        Assert.That(frozen.Anchor, Does.EndWith("background-color:#ffff00;"));
+        Assert.That(unfrozen.Anchor, Is.EqualTo("background-color:#ffff00;"));
+    }
+
+    [Test]
+    public async Task FrozenReadOnlyCell_HostBackground_BlendsWithSelectionLikeUnfrozen()
+    {
+        Func<Row, NxGridColumn<Row>, NxGridCellStyle?> yellow = (_, _) => new NxGridCellStyle { Style = "background-color:#ffff00" };
+        var frozen = await SelectFirstColumn(RenderFrozenReadOnly(frozen: true, cellStyle: yellow));
+        var unfrozen = await SelectFirstColumn(RenderFrozenReadOnly(frozen: false, cellStyle: yellow));
+
+        Assert.That(frozen.Selected, Is.EqualTo(unfrozen.Selected));
+    }
+
+    [Test]
+    public async Task FrozenCell_NoHostBackground_SelectionStaysAnOverlayOnInherit()
+    {
+        var (_, selected) = await SelectFirstColumn(RenderFrozenReadOnly(frozen: true, editableGetter: (_, _) => true));
+
+        Assert.That(selected, Does.StartWith("background-color:inherit;background-image:linear-gradient(rgba("));
+    }
 }
