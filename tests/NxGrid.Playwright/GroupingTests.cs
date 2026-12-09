@@ -18,9 +18,7 @@ public class GroupingTests : PageTest
 
     private async Task GoToGroupingPage()
     {
-        // NetworkIdle ensures the SignalR WebSocket upgrade completes before we interact,
-        // preventing clicks that land during Blazor Server's prerender-only phase.
-        await Page.GotoAsync(_baseUrl + GroupingPage, new() { WaitUntil = Microsoft.Playwright.WaitUntilState.NetworkIdle });
+        await Page.GotoAsync(_baseUrl + GroupingPage);
         await Expect(FirstGrid).ToBeVisibleAsync();
     }
 
