@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.8] - 2026-12-09
+
 ### Added
 
 - New **Selection Blending** sample page (`/selection-blending`) showing every kind of `CellStyle` background, frozen and scrolling, with the selection over it.
