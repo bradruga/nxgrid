@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.7] - 2026-12-09
+
 ### Added
 - Enum dropdowns sort members by `[Display(Order)]` and leave out members marked `[Display(AutoGenerateField = false)]`; a hidden member still displays but can't be typed or pasted.
 - `NxGridColumn.PropertyName` gives the member a column's `Property` binds to, so `OnUpdate` and other callbacks can compare it with `nameof(...)`.
