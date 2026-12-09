@@ -55,41 +55,42 @@ public partial class NxGrid<T>
         // If the effective background-color is semi-transparent (last declaration wins in CSS),
         // convert it to a background-image overlay so background-color:inherit stays opaque.
         // A var() color can't be checked for transparency here, so it is always drawn as a layer.
-        string? frozenVarLayer = null;
+        string? frozenLayer = null;
         if (isFrozen)
         {
             var lastBg = BgColorRemoveRegex.Matches(baseStyle).LastOrDefault()?.Value;
             var lastBgValue = lastBg?[(lastBg.IndexOf(':') + 1)..].TrimEnd(';').Trim();
             if (lastBgValue != null && lastBgValue.StartsWith("var(", StringComparison.OrdinalIgnoreCase))
             {
-                frozenVarLayer = $"linear-gradient({lastBgValue},{lastBgValue})";
-                baseStyle = RemoveBgColorFromStyle(baseStyle) + $"background-color:inherit;background-image:{frozenVarLayer};";
+                frozenLayer = $"linear-gradient({lastBgValue},{lastBgValue})";
             }
-            else if (!CssVarNameRegex.IsMatch(baseStyle) &&
-                TryExtractHexBgColor(baseStyle, out var frozenHex) &&
-                IsPartiallyTransparent(frozenHex!))
+            else if (!CssVarNameRegex.IsMatch(baseStyle) && TryExtractHexBgColor(baseStyle, out var frozenHex))
             {
                 var m = RgbRegex.Match(frozenHex!.Trim());
-                if (m.Success)
+                if (IsPartiallyTransparent(frozenHex))
                 {
-                    var r = m.Groups[1].Value;
-                    var g = m.Groups[2].Value;
-                    var b = m.Groups[3].Value;
-                    var a = m.Groups[4].Success ? m.Groups[4].Value : "1";
-                    baseStyle = RemoveBgColorFromStyle(baseStyle) +
-                        $"background-color:inherit;background-image:linear-gradient(rgba({r},{g},{b},{a}),rgba({r},{g},{b},{a}));";
+                    var rgba = $"rgba({m.Groups[1].Value},{m.Groups[2].Value},{m.Groups[3].Value},{m.Groups[4].Value})";
+                    frozenLayer = $"linear-gradient({rgba},{rgba})";
+                }
+                else if (frozenHex.Equals("transparent", StringComparison.OrdinalIgnoreCase) || (m.Success && !TryParseHex(frozenHex, out _)))
+                {
+                    // A fully transparent host color would replace the opaque base; drop it.
+                    baseStyle = RemoveBgColorFromStyle(baseStyle) + "background-color:inherit;";
                 }
             }
+            if (frozenLayer != null)
+                baseStyle = RemoveBgColorFromStyle(baseStyle) + $"background-color:inherit;background-image:{frozenLayer};";
         }
 
         if (!selected) return baseStyle;
 
-        // A half-strength selection layer over a solid var() color gives the same 50/50 blend as below.
-        if (frozenVarLayer != null)
+        // A half-strength selection layer over the host's color matches what an unfrozen cell gets:
+        // the 50/50 blend for a solid color, the same overlay for a semi-transparent one.
+        if (frozenLayer != null)
         {
             if (!TryParseHex(selectionColor, out var fs)) return baseStyle;
             return BgImageRemoveRegex.Replace(baseStyle, "").Trim() +
-                $"background-image:linear-gradient(rgba({fs.r},{fs.g},{fs.b},0.5),rgba({fs.r},{fs.g},{fs.b},0.5)),{frozenVarLayer};";
+                $"background-image:linear-gradient(rgba({fs.r},{fs.g},{fs.b},0.5),rgba({fs.r},{fs.g},{fs.b},0.5)),{frozenLayer};";
         }
 
         // CSS variable backgrounds must be checked before TryExtractHexBgColor — the named-color

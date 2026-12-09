@@ -7,9 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- New **Selection Blending** sample page (`/selection-blending`) showing every kind of `CellStyle` background, frozen and scrolling, with the selection over it.
+
 ### Fixed
 
 - A `CellStyle` background on a frozen cell blends with the selection color as it does on unfrozen cells; before, selecting the cell dropped the background.
+- A frozen cell whose `CellStyle` background is `transparent` no longer lets scrolled columns show through it.
+- A frozen cell with a semi-transparent `CellStyle` background keeps that color when selected, matching unfrozen cells; before, an opaque selection color hid it.
+- Frozen cells with a `var()` or semi-transparent `CellStyle` background, and frozen read-only cells, no longer change color between dragging a selection and releasing the mouse.
 
 ## [0.5.7] - 2026-12-09
 

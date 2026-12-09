@@ -1,0 +1,97 @@
+@page "/selection-blending"
+
+<PageTitle>Selection Blending — NxGrid</PageTitle>
+
+<h1>Selection Blending</h1>
+<p class="doc-intro">
+    A <code>CellStyle</code> background is never hidden by the selection highlight: the two are mixed,
+    so a colored cell still reads as colored while it is selected. This page puts every kind of
+    background next to itself in a frozen and a scrolling column, editable and read-only, so the
+    combinations can be compared at a glance.
+</p>
+
+<div class="doc-section">
+    <h2>Every background, frozen and scrolling</h2>
+    <p class="doc-note">
+        Each row uses one kind of <code>background-color</code>. Drag across the grid, or click a cell
+        and extend with <kbd class="doc-kbd">Shift</kbd> + arrow keys: on every row the
+        <strong>Frozen</strong> and <strong>Scrolling</strong> cells look the same, and the same while
+        dragging as after releasing. Scroll right — the black filler columns never show through a
+        frozen cell.
+    </p>
+    <p class="doc-note">
+        Selection color:
+        <a href="selection-blending">opaque</a> ·
+        <a href="selection-blending?selection=semi">semi-transparent</a>
+    </p>
+    <NxGrid T="BlendRow" Data="@rows" CellStyle="@BlendCellStyle" Style="@GridStyle"
+            Editable="true" OnUpdate="@HandleUpdate" Cursor="@NxGridCursor.Cell">
+        <NxGridColumn Title="Background" Display="@(x => x.Label)" Width="170" Sizing="NxGridColumnSizing.Fixed" Frozen="true" />
+        <NxGridColumn Title="Frozen" Property="@(x => x.A)" Width="110" Sizing="NxGridColumnSizing.Fixed" Frozen="true" />
+        <NxGridColumn Title="Frozen read-only" Property="@(x => x.B)" Width="130" Sizing="NxGridColumnSizing.Fixed" Frozen="true" Editable="false" />
+        <NxGridColumn Title="Scrolling" Property="@(x => x.C)" Width="110" Sizing="NxGridColumnSizing.Fixed" />
+        <NxGridColumn Title="Scrolling read-only" Property="@(x => x.D)" Width="130" Sizing="NxGridColumnSizing.Fixed" Editable="false" />
+        @for (var i = 1; i <= 6; i++)
+        {
+            <NxGridColumn Title="@($"Filler {i}")" Display="@(_ => "")" Width="300" Sizing="NxGridColumnSizing.Fixed" />
+        }
+    </NxGrid>
+    <pre class="doc-code" style="margin-top:12px">@blendCode</pre>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "selection")]
+    public string? Selection { get; set; }
+
+    string GridStyle => "--blend-solid:#dcfce7;--blend-semi:rgba(0, 150, 255, 0.2);"
+        + $"--nx-grid-selection-bg:{(Selection == "semi" ? "rgba(0, 120, 255, 0.3)" : "#C7C7C7")};";
+
+    class BlendRow
+    {
+        public string Label { get; set; } = "";
+        public string? Background { get; set; }
+        public string A { get; set; } = "";
+        public string B { get; set; } = "";
+        public string C { get; set; } = "";
+        public string D { get; set; } = "";
+    }
+
+    List<BlendRow> rows =
+    [
+        new() { Label = "None" },
+        new() { Label = "Hex",                    Background = "#ffff00" },
+        new() { Label = "Named",                  Background = "orange" },
+        new() { Label = "rgb()",                  Background = "rgb(120, 200, 120)" },
+        new() { Label = "Semi-transparent rgba()", Background = "rgba(255, 0, 0, 0.3)" },
+        new() { Label = "transparent",            Background = "transparent" },
+        new() { Label = "var(), solid",           Background = "var(--blend-solid)" },
+        new() { Label = "var(), semi-transparent", Background = "var(--blend-semi)" },
+    ];
+
+    NxGridCellStyle? BlendCellStyle(BlendRow row, NxGridColumn<BlendRow> col)
+    {
+        if (col.Title!.StartsWith("Filler")) return new NxGridCellStyle { Style = "background-color:#000000;" };
+        if (col.Title == "Background" || row.Background == null) return null;
+        return new NxGridCellStyle { Style = $"background-color:{row.Background};" };
+    }
+
+    void HandleUpdate(NxGridUpdateArgs<BlendRow> args)
+    {
+        foreach (var rowChange in args.Rows)
+            foreach (var change in rowChange.Changes)
+                change.Apply(rowChange.Row);
+    }
+
+    const string blendCode = """
+        <NxGrid T="Row" Data="@rows" CellStyle="@Style">
+            <NxGridColumn Property="@(x => x.Status)" Frozen="true" />
+            <NxGridColumn Property="@(x => x.Amount)" />
+        </NxGrid>
+
+        @code {
+            // Any CSS color works; it mixes with the selection the same way in a frozen column.
+            NxGridCellStyle? Style(Row row, NxGridColumn<Row> col) =>
+                row.Overdue ? new NxGridCellStyle { Style = "background-color:#ffff00;" } : null;
+        }
+        """;
+}

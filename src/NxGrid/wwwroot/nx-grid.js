@@ -968,8 +968,14 @@ class NxGrid {
                                     // selection + any existing tint as stacked background-image layers.
                                     const curStyle = cell.getAttribute('style') || '';
                                     const existingImg = curStyle.match(/background-image\s*:\s*([^;]+)/i);
-                                    const selGradient = `linear-gradient(rgba(${selRgb[0]},${selRgb[1]},${selRgb[2]},${selAlpha}),rgba(${selRgb[0]},${selRgb[1]},${selRgb[2]},${selAlpha}))`;
-                                    const bgImage = existingImg ? `${selGradient},${existingImg[1].trim()}` : selGradient;
+                                    // Mirrors GetCellStyle: the read-only tint stays on top of a full-strength selection;
+                                    // any other layer is the host's color, which gets a half-strength selection over it.
+                                    const isTint = existingImg && existingImg[1].includes('--nx-grid-readonly-bg');
+                                    const a = existingImg && !isTint ? 0.5 : selAlpha;
+                                    const selGradient = `linear-gradient(rgba(${selRgb[0]},${selRgb[1]},${selRgb[2]},${a}),rgba(${selRgb[0]},${selRgb[1]},${selRgb[2]},${a}))`;
+                                    const bgImage = !existingImg ? selGradient
+                                        : isTint ? `${existingImg[1].trim()},${selGradient}`
+                                        : `${selGradient},${existingImg[1].trim()}`;
                                     const cleaned = curStyle
                                         .replace(/background-color\s*:[^;]+;?/gi, '')
                                         .replace(/background-image\s*:[^;]+;?/gi, '')
