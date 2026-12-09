@@ -357,6 +357,7 @@ Columns self-register with their parent grid on initialization and deregister on
 |---|---|---|
 | `UserHidden` | `bool?` | Set by the user at runtime via the column menu. `null` means the user has not overridden the declared `Hidden` value. Read `IsHidden` to get the effective visibility state. |
 | `IsHidden` | `bool` | `UserHidden ?? Hidden` — the effective hidden state. Hidden columns are excluded from all rendering, selection, and index-based operations. |
+| `PropertyName` | `string?` | The member `Property` binds to: `x => x.Weight` → `"Weight"`, `x => x.Piece.ControlNumber` → `"ControlNumber"`. `null` when `Property` is not set or is a computed expression. Compare it with `nameof(...)` to tell columns apart in `OnUpdate`, `CellEditable` and other callbacks without relying on `Title` or `Id`. |
 
 ---
 
@@ -887,7 +888,7 @@ public sealed class NxGridRowChange<T>
 
 public sealed class NxGridCellChange<T>
 {
-    public NxGridColumn<T> Column { get; init; }
+    public NxGridColumn<T> Column { get; init; }   // Column.PropertyName names the bound member
     public object? OldValue { get; init; }   // value from Property / Display before the edit
     public object? NewValue { get; init; }   // typed value when Property is set; raw string otherwise
     public void Apply(T row);               // writes NewValue back to the row via the Property setter; no-op when Property is not set or is get-only

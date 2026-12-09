@@ -1179,7 +1179,7 @@ public enum MemberType
 @code {
     // Allow editing on completed rows only for the Complete and Description columns.
     bool CanEdit(WorkItem row, NxGridColumn<WorkItem> col) =>
-        !row.IsComplete || col.EffectiveTitle is "Complete" or "Description";
+        !row.IsComplete || col.PropertyName is nameof(WorkItem.IsComplete) or nameof(WorkItem.Description);
 
     void OnEditBlocked(NxGridEditBlockedArgs<WorkItem> args)
     {
