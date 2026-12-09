@@ -850,6 +850,7 @@ void OnLockChanged(bool locked)
     public static readonly string ComboBoxEnum = """
 // An enum property edits through a dropdown of its members — no ComboBoxSource needed.
 // Labels come from [Display(Name)], else [Description]; typed or pasted text matches a label, name or number.
+// [Display(Order)] sorts the list; [Display(AutoGenerateField = false)] leaves a member out of it.
 <NxGridColumn Property="@(x => x.MemberType)" />
 
 // A bool property shows and edits Yes / No; typed or pasted y / n parses.
@@ -857,11 +858,11 @@ void OnLockChanged(bool locked)
 
 public enum MemberType
 {
-    Unset,
-    [Display(Name = "Double Tee")]   DoubleTee,
-    [Description("Inverted Tee")]    InvertedTee,
-    Wall,
-    Column,
+    [Display(AutoGenerateField = false)]                   Unset,
+    [Display(Name = "Double Tee", Order = 1)]              DoubleTee,
+    [Description("Inverted Tee"), Display(Order = 2)]      InvertedTee,
+    [Display(Order = 4)]                                   Wall,
+    [Display(Order = 3)]                                   Column,
 }
 """;
 

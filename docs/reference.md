@@ -846,7 +846,7 @@ Sort order and filter state are based on the raw enum value, not the display nam
 
 Setting an explicit `Display` parameter on the column takes full priority over automatic enum display name resolution.
 
-**Editing.** An editable enum column gets a combo box of its members, labelled the same way, without a `ComboBoxSource`; typed and pasted text is parsed from the member name, the display name or a defined numeric value, ignoring case. `[Flags]` enums get no dropdown, and an explicit `ComboBoxSource` replaces the generated one — use it to order or filter the members. See [Enum columns](behavior.md#enum-columns).
+**Editing.** An editable enum column gets a combo box of its members, labelled the same way, without a `ComboBoxSource`; typed and pasted text is parsed from the member name, the display name or a defined numeric value, ignoring case. `[Display(Order = n)]` sorts the generated list and `[Display(AutoGenerateField = false)]` leaves a member out of it; a hidden member still displays but can't be typed or pasted. `[Flags]` enums get no dropdown, and an explicit `ComboBoxSource` replaces the generated one. See [Enum columns](behavior.md#enum-columns).
 
 ---
 

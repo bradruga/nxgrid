@@ -230,10 +230,12 @@
 <div class="doc-section">
     <h2>Enum and Bool Columns</h2>
     <p class="doc-note">
-        An enum property needs no <code>ComboBoxSource</code>: the dropdown lists its members in
-        declaration order, labelled by <code>[Display(Name)]</code> or <code>[Description]</code>. Type or paste a label in any case
+        An enum property needs no <code>ComboBoxSource</code>: the dropdown lists its members
+        labelled by <code>[Display(Name)]</code> or <code>[Description]</code>, sorted by <code>[Display(Order)]</code>.
+        <code>[Display(AutoGenerateField = false)]</code> leaves a member out: <code>Unset</code> still shows on
+        <code>X001</code> but can't be picked, typed or pasted. Type or paste a label in any case
         (<code>double tee</code>), the member name (<code>DoubleTee</code>) or its number. Pass a
-        <code>ComboBoxSource</code> to order or filter the members yourself. A bool property shows
+        <code>ComboBoxSource</code> to build the list yourself. A bool property shows
         and edits <code>Yes</code> / <code>No</code>; type <code>y</code> or <code>n</code>.
     </p>
     <NxGrid T="MemberRow" Data="@memberRows" OnUpdate="@HandleMemberUpdate"
@@ -540,11 +542,11 @@
 
     enum MemberType
     {
-        Unset,
-        [System.ComponentModel.DataAnnotations.Display(Name = "Double Tee")] DoubleTee,
-        [System.ComponentModel.Description("Inverted Tee")] InvertedTee,
-        Wall,
-        Column,
+        [System.ComponentModel.DataAnnotations.Display(AutoGenerateField = false)] Unset,
+        [System.ComponentModel.DataAnnotations.Display(Name = "Double Tee", Order = 1)] DoubleTee,
+        [System.ComponentModel.Description("Inverted Tee"), System.ComponentModel.DataAnnotations.Display(Order = 2)] InvertedTee,
+        [System.ComponentModel.DataAnnotations.Display(Order = 4)] Wall,
+        [System.ComponentModel.DataAnnotations.Display(Order = 3)] Column,
     }
 
     class MemberRow
@@ -560,6 +562,7 @@
         new() { PieceMark = "IT201", MemberType = MemberType.InvertedTee, Released = true },
         new() { PieceMark = "W001",  MemberType = MemberType.Wall },
         new() { PieceMark = "C101",  MemberType = MemberType.Column },
+        new() { PieceMark = "X001",  MemberType = MemberType.Unset },
     ];
 
     void HandleMemberUpdate(NxGridUpdateArgs<MemberRow> args)

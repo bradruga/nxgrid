@@ -601,12 +601,19 @@ The setting is per column and applies to `FixedList` and `VariableList` sources 
 
 ### Enum columns
 
-A column whose `Property` is an enum (or nullable enum) edits through a combo box without a `ComboBoxSource`. The grid builds one from the enum: every member in declaration order, `Id` the member name, `Text` its `[Display(Name)]`, else its `[Description]`, else the member name. On a nullable enum column with `Nullable="true"` the list starts with a blank option that clears the cell.
+A column whose `Property` is an enum (or nullable enum) edits through a combo box without a `ComboBoxSource`. The grid builds one from the enum's members, `Id` the member name, `Text` its `[Display(Name)]`, else its `[Description]`, else the member name. On a nullable enum column with `Nullable="true"` the list starts with a blank option that clears the cell.
+
+Two more `[Display]` properties shape the list:
+
+- **`[Display(Order = n)]`** sorts members by `n`, ascending. Members without an `Order` follow in declaration order; ties keep declaration order. With no `Order` anywhere the list is in declaration order.
+- **`[Display(AutoGenerateField = false)]`** leaves a member out of the list. A row holding it still shows its label, and the filter panel still lists it, but it can't be typed, pasted or filled, by name, label or number: the text is treated as unmatched. Delete still writes it when it is the default; see below.
 
 Typed, pasted, filled and Ctrl+Enter text is parsed to the enum, ignoring case: the member name (`DoubleTee`), its label from `[Display(Name)]` or `[Description]` (`Double Tee`), or a defined numeric value (`1`). Text that is none of these reaches `OnUpdate` as the raw string with a no-op `Apply`, as an unparseable number or date does, so the cell keeps its value.
 
-- **`[Flags]` enums** get no dropdown.
-- **An explicit `ComboBoxSource` wins** — use one to order or filter the members. With an `Id` of the member name or numeric value, its commits parse the same way.
+- **Delete** writes `default(TEnum)` on a non-nullable enum column, hidden or not, and `null` on a nullable one. Cut resets source cells the same way.
+- **`[Flags]` enums** get no dropdown, and Delete leaves them unchanged.
+- **An explicit `ComboBoxSource` wins** — the generated list, its order and its hidden members don't apply. With an `Id` of the member name or numeric value, its commits parse the same way, hidden members included.
+- **Column sort and the filter panel** are unaffected by `Order`: sort follows the enum's values, and the filter panel lists labels alphabetically, as on every column.
 
 ### Bool columns
 
@@ -702,6 +709,7 @@ The Delete key (with no Ctrl/⌘ modifier) clears all cells in the current selec
 3. The default value is determined by sampling the first non-null value in `filteredData` for that column (using `Property ?? Display`) to learn the underlying type:
    - Numeric types (`int`, `long`, `short`, `decimal`, `double`, `float`): default is `"0"`, or `null` if `Nullable = true`.
    - `string`: default is `""` (empty string).
+   - Non-nullable enum without a `ComboBoxSource` (not `[Flags]`): `default(TEnum)`; see [Enum columns](#enum-columns).
    - No sample found or unrecognized type: default is `null`.
 
 ---

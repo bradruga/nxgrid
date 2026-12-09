@@ -787,7 +787,7 @@ public partial class NxGrid<T>
         if (CellEditableGetter != null && !CellEditableGetter(filteredData[r], column)) return;
 
         var oldValue = column.EffectiveValueGetter?.Invoke(filteredData[r]);
-        var (typedDefault, applyDefault) = column.ParseAndBuildApply(GetColumnDefaultString(column));
+        var (typedDefault, applyDefault) = column.BuildEnumClear() ?? column.ParseAndBuildApply(GetColumnDefaultString(column));
 
         if (!rowChanges.TryGetValue(r, out var changes))
         {

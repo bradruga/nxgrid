@@ -678,8 +678,13 @@
             else
             {
                 var labels = GetEnumLabels(enumType);
+                // [Display(Order)] first, ascending, then the rest in declaration order; see behavior.md#enum-columns
                 var members = enumType.GetFields(BindingFlags.Public | BindingFlags.Static)
-                    .Select(f => (Id: f.Name, Text: labels[f.Name]))
+                    .Select((f, i) => (Field: f, Display: f.GetCustomAttribute<DisplayAttribute>(), Index: i))
+                    .Where(x => x.Display?.GetAutoGenerateField() != false)
+                    .OrderBy(x => x.Display?.GetOrder() ?? int.MaxValue)
+                    .ThenBy(x => x.Index)
+                    .Select(x => (Id: x.Field.Name, Text: labels[x.Field.Name]))
                     .ToList();
                 generatedComboSource = NxGridComboSource.FixedList(members, m => m.Id, m => m.Text);
                 generatedComboSourceWithBlank = NxGridComboSource.FixedList(members.Prepend((Id: "", Text: "")), m => m.Id, m => m.Text);
@@ -830,12 +835,16 @@
         return false;
     }
 
-    // Member name, defined numeric value, or label ([Display(Name)] / [Description]), ignoring case
-    private static bool TryParseEnum(Type enumType, string text, out object? value)
+    // Member name, defined numeric value, or label ([Display(Name)] / [Description]), ignoring case.
+    // skipHidden refuses [Display(AutoGenerateField = false)] members, as the generated list leaves them out.
+    private static bool TryParseEnum(Type enumType, string text, bool skipHidden, out object? value)
     {
         text = text.Trim();
         var labels = GetEnumLabels(enumType);
-        foreach (var field in enumType.GetFields(BindingFlags.Public | BindingFlags.Static))
+        var fields = enumType.GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Where(f => !skipHidden || f.GetCustomAttribute<DisplayAttribute>()?.GetAutoGenerateField() != false)
+            .ToList();
+        foreach (var field in fields)
         {
             if (string.Equals(field.Name, text, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(labels[field.Name], text, StringComparison.OrdinalIgnoreCase))
@@ -846,11 +855,22 @@
         }
         if (long.TryParse(text, out var n))
         {
-            value = Enum.ToObject(enumType, n);
-            if (Enum.IsDefined(enumType, value)) return true;
+            var numeric = Enum.ToObject(enumType, n);
+            value = fields.Select(f => f.GetValue(null)).FirstOrDefault(v => v!.Equals(numeric));
+            if (value != null) return true;
         }
         value = null;
         return false;
+    }
+
+    // Delete on a non-nullable, non-[Flags] enum with the generated list writes default(TEnum), hidden or not; see behavior.md#enum-columns
+    internal (object? typedValue, Action<T> apply)? BuildEnumClear()
+    {
+        if (ComboBoxSource != null || compiledPropertySetter == null || propertyType is not { IsEnum: true }
+            || propertyType.IsDefined(typeof(FlagsAttribute), false)) return null;
+        var setter = compiledPropertySetter;
+        var value  = Activator.CreateInstance(propertyType);
+        return (value, row => setter(row, value));
     }
 
     // Parses rawValue to the property's CLR type and returns a pre-bound apply action.
@@ -934,7 +954,7 @@
             }
         }
 
-        else if (underlying.IsEnum && TryParseEnum(underlying, rawValue, out var ev))
+        else if (underlying.IsEnum && TryParseEnum(underlying, rawValue, ComboBoxSource == null, out var ev))
         { typed = ev; parsed = true; }
 
         if (!parsed) return (rawValue, null);
