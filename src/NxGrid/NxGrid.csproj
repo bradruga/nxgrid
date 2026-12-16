@@ -25,7 +25,7 @@
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" VersionOverride="8.0.0" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-    <PackageReference Include="Microsoft.AspNetCore.Components.Web" VersionOverride="10.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" VersionOverride="10.0.16" />
   </ItemGroup>
 
 </Project>
