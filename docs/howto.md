@@ -1276,7 +1276,7 @@ By default, custom items appear below all built-in items. Use the `Section` prop
 | `Section` value | Placement |
 |---|---|
 | `Footer` | Below all built-ins (default) |
-| `Header` | Above Copy / Copy with headers / Paste |
+| `Header` | Above Copy / Copy with headers / Copy with formatting / Paste |
 | `BeforeFocusCell` | Between Paste and Focus Cell |
 
 A `<hr>` divider is automatically inserted at each section boundary whenever both sides have content — you don't need to add one manually.
@@ -1301,6 +1301,7 @@ void BuildMenu(NxGridContextMenuArgs<ProjectDto> args)
 //   Cut            ← when OnUpdate is set
 //   Copy
 //   Copy with headers
+//   Copy with formatting
 //   Paste
 //   ───────────
 //   Focus Cell
@@ -1310,15 +1311,16 @@ void BuildMenu(NxGridContextMenuArgs<ProjectDto> args)
 
 ### Hiding a built-in item
 
-Two built-ins can be suppressed with grid parameters — no `OnContextMenuShowing` handler needed:
+Three built-ins can be suppressed with grid parameters — no `OnContextMenuShowing` handler needed:
 
 ```razor
 <NxGrid T="ProjectDto" Data="@projects"
-        ShowCopyWithHeaders="false"   <!-- drops "Copy with headers" -->
-        AllowFocusCellMode="false">   <!-- drops the "Focus Cell" checkbox -->
+        ShowCopyWithHeaders="false"      <!-- drops "Copy with headers" -->
+        ShowCopyWithFormatting="false"   <!-- drops "Copy with formatting" -->
+        AllowFocusCellMode="false">      <!-- drops the "Focus Cell" checkbox -->
 ```
 
-`Copy` cannot be hidden. `Cut` appears only when the grid has an `OnUpdate` handler, and `Paste` is already hidden automatically whenever the right-clicked cell isn't editable. Hiding **Copy with headers** does not affect plain `Copy` or the `Ctrl+C` shortcut.
+`Copy` cannot be hidden. `Cut` appears only when the grid has an `OnUpdate` handler, and `Paste` is already hidden automatically whenever the right-clicked cell isn't editable. Hiding **Copy with headers** or **Copy with formatting** does not affect plain `Copy` or the `Ctrl+C` shortcut.
 
 ### Conditional and disabled items
 

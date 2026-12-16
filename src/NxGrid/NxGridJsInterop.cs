@@ -91,6 +91,9 @@ public class NxGridJsInterop<T> : IAsyncDisposable
     public Task SetClipboardText(string text)
         => Guarded(() => jsObject.InvokeVoidAsync("copyToClipboard", text).AsTask());
 
+    public Task SetClipboardHtml(string html, string text)
+        => Guarded(() => jsObject.InvokeVoidAsync("copyHtmlToClipboard", html, text).AsTask());
+
     public Task<string> GetClipboardText()
         => Guarded(() => jsObject.InvokeAsync<string>("readFromClipboard").AsTask(), "");
 

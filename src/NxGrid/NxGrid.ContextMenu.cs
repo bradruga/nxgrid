@@ -1,3 +1,5 @@
+using System.Net;
+using System.Text;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 
@@ -149,6 +151,12 @@ public partial class NxGrid<T>
         await CopySelectionToClipboard(includeHeaders: true);
     }
 
+    private async Task OnContextMenuCopyWithFormattingClick()
+    {
+        showContextMenu = false;
+        await CopySelectionToClipboard(asHtml: true);
+    }
+
     private async Task OnContextMenuPasteClick()
     {
         showContextMenu = false;
@@ -164,7 +172,8 @@ public partial class NxGrid<T>
         StateHasChanged();
     }
 
-    private async Task CopySelectionToClipboard(bool includeHeaders = false, bool isCut = false)
+    // asHtml also writes a styled table (headers always included) next to the plain text; see docs/behavior.md, "Copy with formatting".
+    private async Task CopySelectionToClipboard(bool includeHeaders = false, bool isCut = false, bool asHtml = false)
     {
         if (selectedRanges.Count == 0 || jsInterop == null) return;
 
@@ -177,36 +186,52 @@ public partial class NxGrid<T>
         copyOrigin = (minRow, minCol);
 
         var rows = new List<string>();
+        var html = asHtml ? new StringBuilder("<table style=\"border-collapse:collapse\">") : null;
+        const string cellBox = "border:1px solid var(--nx-grid-border);padding:2px 6px;";   // Outlook and Word add no gridlines or padding of their own
 
-        if (includeHeaders)
+        if (includeHeaders || asHtml)
         {
             var headers = new List<string>();
             for (var c = minCol; c <= maxCol; c++)
                 headers.Add(visibleColumns[c].EffectiveTitle ?? "");
             rows.Add(string.Join("\t", headers));
+            html?.Append("<tr>").AppendJoin("", headers.Select(h => $"<th style=\"{cellBox}\">{CopyHtmlText(h)}</th>")).Append("</tr>");
         }
 
         for (var r = minRow; r <= maxRow; r++)
         {
             var cells = new List<string>();
+            html?.Append("<tr>");
             for (var c = minCol; c <= maxCol; c++)
             {
                 // A covered cell copies as empty so the TSV keeps the rectangle's shape, as Excel does
                 if (selectedRanges.Any(range => range.IsCellInRange(r, c)) && !IsCoveredCell(r, c))
                 {
                     var getter = visibleColumns[c].EffectiveCopyGetter;
-                    cells.Add(getter != null ? getter(filteredData[r])?.ToString() ?? "" : "");
+                    var value = getter != null ? getter(filteredData[r])?.ToString() ?? "" : "";
+                    cells.Add(value);
+                    if (html != null)
+                    {
+                        var style = GetCopyCellStyle(filteredData[r], visibleColumns[c]);
+                        html.Append($"<td style=\"{cellBox}{WebUtility.HtmlEncode(style)}\">")
+                            .Append(CopyHtmlText(value)).Append("</td>");
+                    }
                 }
                 else
                 {
                     cells.Add("");
+                    html?.Append($"<td style=\"{cellBox}\"></td>");
                 }
             }
             rows.Add(string.Join("\t", cells));
+            html?.Append("</tr>");
         }
 
         var text = string.Join("\n", rows);
-        await jsInterop.SetClipboardText(text);
+        if (html != null)
+            await jsInterop.SetClipboardHtml(html.Append("</table>").ToString(), text);
+        else
+            await jsInterop.SetClipboardText(text);
 
         ClearCutMark();
         if (isCut)
@@ -219,6 +244,10 @@ public partial class NxGrid<T>
         if (OnCopied.HasDelegate)
             await OnCopied.InvokeAsync(new NxGridCopiedArgs<T> { MinRow = minRow, MaxRow = maxRow, MinCol = minCol, MaxCol = maxCol });
     }
+
+    // A line break stays inside the cell on an Excel paste only with this mso hint
+    private static string CopyHtmlText(string value) =>
+        WebUtility.HtmlEncode(value).Replace("\r\n", "\n").Replace("\n", "<br style=\"mso-data-placement:same-cell\">");
 
     private void ClearCutMark()
     {

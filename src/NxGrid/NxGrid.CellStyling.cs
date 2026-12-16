@@ -154,6 +154,37 @@ public partial class NxGrid<T>
         return RemoveBgColorFromStyle(baseStyle) + $"background-color:{blendedHex};";
     }
 
+    // CellStyle declarations that survive a paste into Excel or Outlook; layout and borders are dropped.
+    private static readonly HashSet<string> CopyStyleProperties = new(StringComparer.OrdinalIgnoreCase)
+        { "background-color", "color", "font-weight", "font-style", "text-decoration" };
+
+    // Inline style for one cell of Copy with formatting: alignment plus CellStyle's colors and font. var() is resolved in JS.
+    private string GetCopyCellStyle(T item, NxGridColumn<T> column)
+    {
+        var css = column.CheckBox || column.Alignment == NxGridColumnAlignment.Center ? "text-align:center;"
+            : column.Alignment == NxGridColumnAlignment.Right ? "text-align:right;" : "";
+        var custom = CellStyle?.Invoke(item, column)?.Style;
+        if (string.IsNullOrEmpty(custom)) return css;
+
+        foreach (var declaration in custom.Split(';'))
+        {
+            var colon = declaration.IndexOf(':');
+            if (colon < 0) continue;
+            var name = declaration[..colon].Trim();
+            var value = declaration[(colon + 1)..].Trim();
+            if (value.Length == 0) continue;
+            if (name.Equals("background", StringComparison.OrdinalIgnoreCase))
+            {
+                // The shorthand is a plain color unless it paints a gradient or image, which a spreadsheet can't hold
+                if (value.Contains("gradient", StringComparison.OrdinalIgnoreCase) || value.Contains("url(", StringComparison.OrdinalIgnoreCase)) continue;
+                name = "background-color";
+            }
+            else if (!CopyStyleProperties.Contains(name)) continue;
+            css += $"{name}:{value};";
+        }
+        return css;
+    }
+
     internal static string? BuildCellStyleCss(NxGridCellStyle? s)
     {
         if (s == null) return null;

@@ -153,6 +153,13 @@ public partial class NxGrid<T>
     [Parameter] public bool ShowCopyWithHeaders { get; set; } = true;
 
     /// <summary>
+    /// When <c>true</c> (default), the context menu includes <b>Copy with formatting</b>, which copies
+    /// the selection with headers as a styled HTML table (alignment and <see cref="CellStyle"/> colors
+    /// and font) next to the plain text. See docs/behavior.md, "Copy with formatting".
+    /// </summary>
+    [Parameter] public bool ShowCopyWithFormatting { get; set; } = true;
+
+    /// <summary>
     /// Where <see cref="OnContextMenuShowing"/> is called from: body cells by default. Add
     /// <see cref="NxGridContextMenuTarget.ColumnHeader"/> and/or <see cref="NxGridContextMenuTarget.RowGutter"/>
     /// to put host items on the column menu and the row gutter. See docs/behavior.md, "Context menu".
@@ -341,7 +348,7 @@ public partial class NxGrid<T>
     /// Called synchronously just before a context menu opens from a body cell, a column header, or
     /// a row gutter cell (<see cref="NxGridContextMenuArgs{T}.Target"/>). Append
     /// <see cref="NxGridContextMenuItem"/> entries to <see cref="NxGridContextMenuArgs{T}.Items"/>.
-    /// Cell items join the built-in ones (Copy, Copy with headers, Paste, Focus Cell). Header items
+    /// Cell items join the built-in ones (Copy, Copy with headers, Copy with formatting, Paste, Focus Cell). Header items
     /// ride on the column menu when it opens, or get a plain popup when it would not. Gutter items
     /// get a plain popup. Headers and gutters call the handler only when <see cref="ContextMenuTargets"/>
     /// includes them. See docs/behavior.md, "Context menu".

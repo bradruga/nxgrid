@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Copy with formatting** in the cell context menu copies the selection with headers as an HTML table next to the plain text, so a paste into Excel or Outlook keeps cell borders, each cell's alignment and its `CellStyle` background, text color and font. CSS variables are copied as their current colors. Hide it with `ShowCopyWithFormatting="false"`.
+
 ## [0.5.8] - 2026-12-09
 
 ### Added

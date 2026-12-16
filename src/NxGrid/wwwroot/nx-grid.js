@@ -533,6 +533,36 @@ class NxGrid {
         );
     }
 
+    // Writes text/html and text/plain together. Excel and Outlook can't resolve var(), so each
+    // one becomes the grid root's computed value first.
+    copyHtmlToClipboard(html, text) {
+        if (!navigator.clipboard) {
+            console.error("Clipboard API not supported");
+            return;
+        }
+        if (typeof ClipboardItem === 'undefined') {
+            this.copyToClipboard(text);
+            return;
+        }
+
+        const el = document.getElementById(this.id);
+        const style = el ? getComputedStyle(el) : null;
+        const resolved = new Map();
+        // Innermost var() first, so a fallback that is itself a var() resolves on the next pass
+        const varPattern = /var\(\s*(--[\w-]+)\s*(?:,([^()]*))?\)/g;
+        for (let pass = 0; pass < 5 && html.includes('var('); pass++) {
+            html = html.replace(varPattern, (_, name, fallback) => {
+                if (!resolved.has(name)) resolved.set(name, style ? style.getPropertyValue(name).trim() : '');
+                return resolved.get(name) || (fallback ?? '').trim();
+            });
+        }
+
+        navigator.clipboard.write([new ClipboardItem({
+            'text/html': new Blob([html], { type: 'text/html' }),
+            'text/plain': new Blob([text], { type: 'text/plain' })
+        })]).catch((err) => console.error('Could not copy to clipboard: ', err));
+    }
+
     readFromClipboard() {
         if (!navigator.clipboard) return Promise.resolve('');
         return navigator.clipboard.readText().catch(() => '');

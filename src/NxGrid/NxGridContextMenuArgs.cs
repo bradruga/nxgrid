@@ -4,7 +4,7 @@ namespace NxGrid;
 /// Passed to <see cref="NxGrid{T}.OnContextMenuShowing"/> synchronously just before a context
 /// menu opens. Append <see cref="NxGridContextMenuItem"/> entries to <see cref="Items"/> to add
 /// custom items. For a cell menu, <see cref="NxGridContextMenuItem.Section"/> controls placement
-/// relative to the built-in items (Copy, Copy with headers, Paste, Focus Cell); header and gutter
+/// relative to the built-in items (Copy, Copy with headers, Copy with formatting, Paste, Focus Cell); header and gutter
 /// menus hold host items only and ignore it.
 /// </summary>
 public sealed class NxGridContextMenuArgs<T>

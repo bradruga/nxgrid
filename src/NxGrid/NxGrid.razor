@@ -400,6 +400,13 @@
                         Copy with headers
                     </button>
                 }
+                @if (ShowCopyWithFormatting)
+                {
+                    <button type="button" class="nx-grid-context-item"
+                            @onclick="@OnContextMenuCopyWithFormattingClick">
+                        Copy with formatting
+                    </button>
+                }
                 @if (contextMenuCellEditable)
                 {
                     <button type="button" class="nx-grid-context-item"

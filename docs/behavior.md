@@ -720,6 +720,26 @@ The Delete key (with no Ctrl/⌘ modifier) clears all cells in the current selec
 
 Copies the current selection as tab-separated values (TSV), one row per line. Cell values come from `Display ?? Property` (the same value that is rendered), so the copied text matches what is displayed. The copy origin `(startRow, startCol)` is recorded for use during paste.
 
+### Copy with formatting (context menu)
+
+Writes the selection to the clipboard twice: as `text/plain`, identical to **Copy with headers**, and as `text/html`, a table that Excel, Outlook and Word paste with its colors. Ctrl/⌘+C, Cut and **Copy with headers** stay plain text, so a paste into Outlook brings a styled table only when it was asked for. Hidden by `ShowCopyWithFormatting="false"`.
+
+The table always starts with a header row of column titles. Each cell holds the same text as the plain copy, HTML-encoded; line breaks stay inside the cell on an Excel paste. Numbers and dates carry their copied text, and Excel re-types them on paste. Cells between the ranges of a multi-range selection, and covered cells of a [span](#cell-spans), are empty cells, so the rectangle keeps its shape.
+
+Each cell's inline style carries:
+
+- **A 1px border** in `--nx-grid-border` and **2px 6px padding** on every cell, header and empty cells included, since Outlook and Word add neither of their own. Excel keeps the border as a cell border and ignores the padding.
+- **Alignment** from the column's `Alignment` (checkbox columns center).
+- From the `Style` of the grid's `CellStyle` result: `background-color`, `background` when it is a plain color, `color`, `font-weight`, `font-style` and `text-decoration`. Everything else — padding, the host's borders and `NxGridCellStyle.Border*`, gradients, images — is dropped.
+
+Not copied: the selection color, row stripes, the read-only tint and the theme's default colors. A cell with no `CellStyle` pastes unstyled.
+
+`var(--name)` and `var(--name, fallback)` are replaced with the grid root's computed value before the clipboard is written, because Excel and Outlook can't resolve variables. Rows that virtualization has not rendered resolve the same way, and the copied colors follow the active theme: a dark theme copies dark fills. A semi-transparent color pastes as its solid color.
+
+Word and Outlook drop text color (but keep bold, italic and backgrounds) when they paste with **Merge Formatting**. To keep it, choose **Keep Source Formatting** from the Paste Options badge, or set File → Options → Advanced (in Outlook: Mail → Editor Options → Advanced) → **Pasting from other programs** → **Keep Source Formatting**.
+
+When the browser has no `ClipboardItem`, only the plain text is written. `OnCopied` fires as for Copy; the cut mark is cleared.
+
 ### Cut (Ctrl/⌘+X or context menu)
 
 Available only when the grid has an `OnUpdate` handler; otherwise Ctrl/⌘+X is forwarded to `OnKeyPressed` and the menu has no Cut item. Cut writes the clipboard exactly as Copy does (same TSV, same `OnCopied` callback) and draws a dashed marquee around the selection's bounding box. Nothing is cleared yet.
@@ -908,7 +928,7 @@ The grid asks the getter about every cell it renders, so it can place a covered 
 
 ### Clipboard
 
-Copy writes the anchor's value at the anchor's position and an empty string for each covered position, so the TSV keeps the rectangle's shape, as Excel does. Copy with headers is unchanged.
+Copy writes the anchor's value at the anchor's position and an empty string for each covered position, so the TSV keeps the rectangle's shape, as Excel does. Copy with headers is unchanged. Copy with formatting writes an empty, unmerged cell for each covered position.
 
 ---
 
@@ -989,7 +1009,7 @@ When `StateKey` is non-null, the grid serialises its current column configuratio
 
 ## Context menu
 
-Right-clicking any cell opens a context menu at the cursor position. A **Cut** item leads when the grid has an `OnUpdate` handler. The built-in **Copy** item is always present. **Copy with headers** follows it unless `ShowCopyWithHeaders` is `false`, in which case the item is omitted entirely — plain **Copy** and the `Ctrl+C` shortcut are unaffected.
+Right-clicking any cell opens a context menu at the cursor position. A **Cut** item leads when the grid has an `OnUpdate` handler. The built-in **Copy** item is always present. **Copy with headers** follows it unless `ShowCopyWithHeaders` is `false`, then **Copy with formatting** unless `ShowCopyWithFormatting` is `false`; either is omitted entirely when hidden — plain **Copy** and the `Ctrl+C` shortcut are unaffected.
 
 **Custom items** are added via `OnContextMenuShowing`. The handler is called synchronously before the menu opens — append `NxGridContextMenuItem` entries to `args.Items`. Use the `Section` property to control where each item appears relative to the built-ins:
 
@@ -999,6 +1019,7 @@ Right-clicking any cell opens a context menu at the cursor position. A **Cut** i
 Cut                      ← when OnUpdate is set
 Copy                     ← always present
 Copy with headers        ← unless ShowCopyWithHeaders is false
+Copy with formatting     ← unless ShowCopyWithFormatting is false
 Paste                    ← when cell is editable
 [BeforeFocusCell items]  ← NxGridMenuSection.BeforeFocusCell
 ─────────────            ← always present before Focus Cell
