@@ -52,7 +52,9 @@
     <p class="doc-note">
         <code>Format</code> controls display in the non-editing cell, the value placed
         in the text input on F2/double-click, and the first parse attempt on commit.
-        The grid falls back to <code>DateTime.TryParse</code> if the format does not match.
+        If the format does not match, the grid tries date shorthand, then <code>DateTime.TryParse</code>.
+        Try typing <code>0503</code>, <code>050327</code> or <code>wed 5/3</code> into a date cell: a format with no
+        hour reads digits as a date, never a time, and commits no time of day.
     </p>
     <NxGrid T="MilestoneRow" Data="@milestones" OnUpdate="@HandleMilestoneUpdate"
             Cursor="@NxGridCursor.Cell" RowGutter="NxGridRowGutter.Numbers" Editable="true">
@@ -109,8 +111,8 @@
                 <td>
                     Format string used to display the date in the non-editing cell and to pre-populate
                     the editor on F2 / double-click (e.g. <code>"MM/dd/yyyy"</code>).
-                    Also used as the first parse format on commit before falling back to
-                    <code>DateTime.TryParse</code>. Defaults to the thread's current culture
+                    Also used as the first parse format on commit, before date shorthand
+                    (<code>0503</code>, <code>wed 5/3</code>) and <code>DateTime.TryParse</code>. Defaults to the thread's current culture
                     short-date pattern when not set.
                 </td>
             </tr>

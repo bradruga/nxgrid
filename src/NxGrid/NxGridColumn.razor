@@ -369,7 +369,7 @@
     /// <c>"MM/dd/yyyy"</c> for a date, <c>"#,0.00"</c> for a number). Governs the non-editing
     /// cell display, pre-populates the editor on F2 / double-click with the same formatted text,
     /// and — for <c>DateTime</c>/<c>TimeOnly</c> columns — is tried first via <c>TryParseExact</c>
-    /// on commit before falling back to <c>TryParse</c>. Applies to any property type that
+    /// on commit. A <c>DateTime</c> format with no hour makes the column date-only; see docs/behavior.md, "Date and time entry". Applies to any property type that
     /// implements <see cref="IFormattable"/> (numeric types, <c>DateTime</c>, <c>TimeOnly</c>, etc.).
     /// For <c>DateTime</c>/<c>TimeOnly</c> columns left unset, <see cref="DatePicker"/> columns fall
     /// back to the thread's current culture short-date pattern for display.
@@ -796,6 +796,42 @@
         return (hours, minutes);
     }
 
+    // Typed date shorthand: "0503", "050327", "05032027", "5/3", "5-3-27", "wed 5/3". Month/day order follows the
+    // current culture's short-date pattern; no year means this year. Returns null when the input is not one of these.
+    internal static DateTime? TryParseShorthandDate(string input)
+    {
+        if (string.IsNullOrWhiteSpace(input)) return null;
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        var dtf = culture.DateTimeFormat;
+        var s = input.Trim();
+
+        // A leading day name is dropped, not checked against the date
+        var gap = s.IndexOfAny([' ', ',']);
+        if (gap > 0 && dtf.AbbreviatedDayNames.Concat(dtf.DayNames)
+                .Any(n => string.Equals(n.TrimEnd('.'), s[..gap].TrimEnd('.'), StringComparison.OrdinalIgnoreCase)))
+            s = s[gap..].TrimStart(' ', ',');
+
+        var dayFirst = dtf.ShortDatePattern.IndexOf('d') < dtf.ShortDatePattern.IndexOf('M');
+        return DateTime.TryParseExact(s.Replace('-', '/'), dayFirst ? DayFirstShorthandDates : MonthFirstShorthandDates,
+            culture, System.Globalization.DateTimeStyles.None, out var date) ? date : null;
+    }
+
+    // "/" is quoted so it stays a literal slash in cultures whose date separator is "." or "-"
+    private static readonly string[] MonthFirstShorthandDates =
+        ["MM'/'dd'/'yyyy", "MM'/'dd'/'yy", "M'/'d'/'yyyy", "M'/'d'/'yy", "M'/'d", "MMddyyyy", "MMddyy", "MMdd"];
+
+    private static readonly string[] DayFirstShorthandDates = MonthFirstShorthandDates
+        .Select(f => new string(f.Select(c => c == 'M' ? 'd' : c == 'd' ? 'M' : c).ToArray()))
+        .ToArray();
+
+    // A DateTime column whose format shows no time of day; with no format, only a DatePicker column shows the short date.
+    private bool IsDateOnlyFormat => EffectiveFormat switch
+    {
+        null or "" => DatePicker,
+        { Length: 1 } f => "dDMmYy".Contains(f[0]),
+        var f => !f.Contains('h') && !f.Contains('H')
+    };
+
     internal static string SplitPascalCase(string name)
     {
         if (string.IsNullOrEmpty(name)) return name;
@@ -928,23 +964,27 @@
         else if (underlying == typeof(bool)     && TryParseBool(rawValue,     out var b))    { typed = b; parsed = true; }
         else if (underlying == typeof(DateTime))
         {
+            // Date-only format: date shorthand before TryParse, never time shorthand, and no time of day. See behavior.md#date-and-time-entry.
+            var dateOnly = IsDateOnlyFormat;
             if (!string.IsNullOrEmpty(EffectiveFormat) &&
                 DateTime.TryParseExact(rawValue, EffectiveFormat,
                     System.Globalization.CultureInfo.CurrentCulture,
                     System.Globalization.DateTimeStyles.None, out var dtFmt))
             { typed = dtFmt; parsed = true; }
+            else if (dateOnly && TryParseShorthandDate(rawValue) is { } sd)
+            { typed = sd; parsed = true; }
             else if (DateTime.TryParse(rawValue, out var dt))
             { typed = dt; parsed = true; }
-            else
+            else if (!dateOnly && TryParseShorthandTime(rawValue) is { } hm)
             {
-                var hm = TryParseShorthandTime(rawValue);
-                if (hm.HasValue)
-                {
-                    var baseDate = existingValue is DateTime evDt ? evDt.Date : DateTime.Today;
-                    typed = baseDate.AddHours(hm.Value.hours).AddMinutes(hm.Value.minutes);
-                    parsed = true;
-                }
+                var baseDate = existingValue is DateTime evDt ? evDt.Date : DateTime.Today;
+                typed = baseDate.AddHours(hm.hours).AddMinutes(hm.minutes);
+                parsed = true;
             }
+            else if (!dateOnly && TryParseShorthandDate(rawValue) is { } sdt)
+            { typed = sdt; parsed = true; }
+
+            if (dateOnly && typed is DateTime d) typed = d.Date;
         }
         else if (underlying == typeof(TimeOnly))
         {

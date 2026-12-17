@@ -10,9 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Copy with formatting** in the cell context menu copies the selection with headers as an HTML table next to the plain text, so a paste into Excel or Outlook keeps cell borders, each cell's alignment and its `CellStyle` background, text color and font. CSS variables are copied as their current colors. Hide it with `ShowCopyWithFormatting="false"`.
+- Date shorthand on `DateTime` columns: `0503`, `050327`, `05032027`, `5/3`, `5-3-27` and `wed 5/3` enter dates, with month and day in the current culture's order.
 
 ### Changed
 
+- A `DateTime` column whose format has no hour no longer reads digits as a time: `0503` is May 3, not 5:03 AM today, and a committed value never carries a time of day.
 - Ctrl/⌘+D fills from the row the selection was started on. A selection made bottom-up (click the row holding the value, Shift+click a row above) now fills up from that row instead of overwriting it with the top row. Top-down selections behave as before.
 - The .NET 10 package now requires `Microsoft.AspNetCore.Components.Web` 10.0.16 or later, which fixes a high-severity advisory (GHSA-rqwp-67g9-2w53) in its `Microsoft.Extensions.Validation` dependency.
 

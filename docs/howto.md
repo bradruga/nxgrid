@@ -1443,7 +1443,7 @@ Set `Nullable="true"` to allow the cell to be cleared. When the user presses Del
 
 - **Display** — how the date is shown in the non-editing cell.
 - **Edit pre-population** — the formatted value placed in the text input when F2 or double-click opens the editor.
-- **Commit parsing** — `TryParseExact` is tried first with this format before falling back to `DateTime.TryParse`.
+- **Commit parsing** — `TryParseExact` is tried first with this format, then date shorthand (`0503`, `050327`, `wed 5/3`), then `DateTime.TryParse`. A format without an hour commits dates with no time of day. See [Date and time entry](behavior.md#date-and-time-entry).
 
 When omitted, the thread's current culture short-date pattern is used for display and parsing.
 

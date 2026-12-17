@@ -403,6 +403,31 @@ By default the editor stays open while `OnUpdate` is awaited, showing the value 
 
 While `OnUpdate` is pending no new editor opens: typing, F2 and double-click are ignored. `CommitEditAsync()` still completes only after `OnUpdate` has finished. With the editor closed first, `OnSelectionChanged` for the post-commit move fires before `OnUpdate` rather than after it.
 
+### Date and time entry
+
+Typed text, paste, Ctrl+Enter and Ctrl+D all go through the same parser. A `DateTime` column is **date-only** when its `Format` (or `[DisplayFormat]`) has no hour (`h`/`H`) — or is a date standard format: `d`, `D`, `M`, `Y` — or, with no format at all, when `DatePicker` is set (it shows the short date). Every other `DateTime` column, including one with no format, carries a time.
+
+| Column | Parse order |
+|---|---|
+| Date-only | `Format` exactly → date shorthand → `DateTime.TryParse`. The committed value never has a time of day: `5/3/26 8:30 AM` commits May 3 at midnight. |
+| Date and time | `Format` exactly → `DateTime.TryParse` → time shorthand (keeps the cell's date, or today) → date shorthand |
+| `TimeOnly` | `Format` exactly → `TimeOnly.TryParse` → time shorthand |
+
+**Date shorthand** — month and day in the current culture's short-date order (month first in en-US, day first in de-DE), with an optional leading day name that is dropped, not checked:
+
+| Typed (en-US) | Result |
+|---|---|
+| `0503` | May 3, this year |
+| `050327` | May 3, 2027 |
+| `05032027` | May 3, 2027 |
+| `5/3`, `5-3` | May 3, this year |
+| `5/3/27`, `05-03-2027` | May 3, 2027 |
+| `wed 5/3` | May 3, this year |
+
+An impossible date (`1332`, `0231`) is rejected like any other unparseable text, and the edit reverts.
+
+**Time shorthand** — `H`, `HH`, `HMM` or `HHMM` with an optional `a`/`am`/`p`/`pm`: `8p` is 8:00 PM, `830a` is 8:30 AM, `1230` is 12:30 PM. Without a suffix, 12 and 1–4 are PM and 5–11 are AM. On a date-only column time shorthand is not tried, so `0830` is August 30, not 8:30 today.
+
 ### Edit-pick mode and keyboard pointing
 
 When `EditPickPredicate` is set and returns `true` for the current edit value (typically `v => v.StartsWith("=")`), the edit is in **edit-pick mode**. Clicking or click-dragging other cells no longer commits the edit; on mouseup the grid draws a pick box over the range and fires `OnCellPickedWhileEditing`. The host formats the reference and writes it into the editor with `SetEditValue`. The grid never interprets the text.
@@ -652,7 +677,7 @@ When `Format` is not set, the thread's current culture short-date pattern is use
 
 **Typing a date:**
 
-The user can type any date string into the text input. On commit, the grid tries `Format` first (if set) via `DateTime.TryParseExact`, then falls back to `DateTime.TryParse`. Unrecognizable strings are passed to `OnUpdate` as raw strings (same as any un-parseable typed value).
+The user can type any date string into the text input, including shorthand such as `0503` or `wed 5/3`. On commit, the grid tries `Format` first (if set) via `DateTime.TryParseExact`, then date shorthand, then `DateTime.TryParse` — see [Date and time entry](#date-and-time-entry). Unrecognizable strings are passed to `OnUpdate` as raw strings (same as any un-parseable typed value).
 
 **Keyboard while calendar is open:**
 
