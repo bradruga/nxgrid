@@ -124,7 +124,7 @@ public partial class NxGrid<T>
                 var col = visibleColumns[c];
                 if (!IsColumnEditable(col)) continue;
                 var src = GetVerticalSourceValues(col, minRow, maxRow, reverse: true);
-                var vals = ComputeFillValues(src, fillCount, forceRepeat: col.IsComboColumn);
+                var vals = ComputeFillValues(src, fillCount, forceRepeat: col.IsComboColumn, backward: true);
                 for (var i = 0; i < fillCount; i++)
                 {
                     var tr = minRow - 1 - i;
@@ -147,7 +147,7 @@ public partial class NxGrid<T>
                     var col = visibleColumns[tc];
                     if (!IsColumnEditable(col)) continue;
                     if (CellEditableGetter != null && !CellEditableGetter(filteredData[r], col)) continue;
-                    AccumulateFillChange(rowChanges, r, tc, col.IsComboColumn ? src[^1] : vals[i]);
+                    AccumulateFillChange(rowChanges, r, tc, col.IsComboColumn ? src[i % src.Count] : vals[i]);
                 }
             }
         }
@@ -156,7 +156,7 @@ public partial class NxGrid<T>
             for (var r = minRow; r <= maxRow; r++)
             {
                 var src = GetHorizontalSourceValues(r, minCol, maxCol, reverse: true);
-                var vals = ComputeFillValues(src, fillCount);
+                var vals = ComputeFillValues(src, fillCount, backward: true);
                 for (var i = 0; i < fillCount; i++)
                 {
                     var tc = minCol - 1 - i;
@@ -164,7 +164,7 @@ public partial class NxGrid<T>
                     var col = visibleColumns[tc];
                     if (!IsColumnEditable(col)) continue;
                     if (CellEditableGetter != null && !CellEditableGetter(filteredData[r], col)) continue;
-                    AccumulateFillChange(rowChanges, r, tc, col.IsComboColumn ? src[^1] : vals[i]);
+                    AccumulateFillChange(rowChanges, r, tc, col.IsComboColumn ? src[i % src.Count] : vals[i]);
                 }
             }
         }
@@ -209,83 +209,147 @@ public partial class NxGrid<T>
         return list;
     }
 
-    private static List<object?> ComputeFillValues(List<object?> sourceValues, int count, bool forceRepeat = false)
+    // Excel's AutoFill, measured against Excel itself; see reference.md#drag-to-fill. The source splits into
+    // groups (a run of numbers, of dates, or of text with the same prefix before a trailing number; blanks
+    // don't break a run), and the fill cycles through the source with each group continuing its own series.
+    // backward: filling up or left, where a lone date or text-with-number counts down.
+    private static List<object?> ComputeFillValues(List<object?> sourceValues, int count, bool forceRepeat = false, bool backward = false)
     {
-        if (sourceValues.Count == 0)
+        var n = sourceValues.Count;
+        if (n == 0)
             return Enumerable.Repeat<object?>(null, count).ToList();
 
-        var result = new List<object?>(count);
+        var cells = sourceValues.Select(ClassifyFillCell).ToArray();
 
-        if (!forceRepeat && TryExtractNumeric(sourceValues, out var numericSeries))
+        // A lone number copies; a lone date or text-with-number counts up
+        if (forceRepeat || (n == 1 && cells[0].Kind == FillKind.Number))
+            return Enumerable.Range(0, count).Select(t => sourceValues[t % n]).ToList();
+
+        // Each position's group: its member positions and the value at a series index, or null to copy
+        var groupOf = new (List<int> Members, Func<int, object?>? ValueAt)?[n];
+        List<int>? run = null;
+        for (var p = 0; p < n; p++)
         {
-            var step = sourceValues.Count == 1 ? 1.0
-                : (numericSeries[^1] - numericSeries[0]) / (numericSeries.Count - 1);
-            var lastValue = numericSeries[^1];
-            var isIntSeries = numericSeries.All(v => v == Math.Floor(v));
-            for (var i = 0; i < count; i++)
+            if (cells[p].Kind == FillKind.Blank) continue;
+            if (run == null || !SameFillSeries(cells[run[0]], cells[p]))
             {
-                var val = lastValue + step * (i + 1);
-                result.Add(isIntSeries ? (object)(long)Math.Round(val) : val);
+                if (run != null) CloseFillRun(run, cells, groupOf, backward);
+                run = [];
             }
+            run.Add(p);
         }
-        else if (!forceRepeat && TryExtractDates(sourceValues, out var dateSeries))
-        {
-            var lastDate = dateSeries[^1];
-            var step = dateSeries.Count == 1
-                ? TimeSpan.FromDays(1)
-                : TimeSpan.FromTicks((dateSeries[^1] - dateSeries[0]).Ticks / (dateSeries.Count - 1));
-            for (var i = 0; i < count; i++)
-                result.Add(lastDate.Add(TimeSpan.FromTicks(step.Ticks * (i + 1))));
-        }
-        else
-        {
-            var lastValue = sourceValues[^1];
-            for (var i = 0; i < count; i++)
-                result.Add(lastValue);
-        }
+        if (run != null) CloseFillRun(run, cells, groupOf, backward);
 
+        var result = new List<object?>(count);
+        for (var t = 0; t < count; t++)
+        {
+            var p = t % n;
+            var cycle = t / n + 1;
+            if (groupOf[p] is { ValueAt: { } valueAt, Members: var members })
+                result.Add(valueAt(members.IndexOf(p) + cycle * members.Count));
+            else
+                result.Add(sourceValues[p]);
+        }
         return result;
     }
 
-    private static bool TryExtractNumeric(List<object?> values, out List<double> result)
+    private enum FillKind { Blank, Text, Number, Date, TextNumber }
+
+    private readonly record struct FillCell(FillKind Kind, double Number = 0, bool Integral = false,
+        DateTime Date = default, string Prefix = "", string Digits = "");
+
+    private static FillCell ClassifyFillCell(object? value)
     {
-        result = new List<double>(values.Count);
-        foreach (var v in values)
+        switch (value)
         {
-            if (v == null) return false;
-            double d;
-            if (v is int or long or short or uint or ulong or ushort or byte or double or float)
-            {
-                d = Convert.ToDouble(v);
-            }
-            else if (v is decimal dec)
-            {
-                d = (double)dec;
-            }
-            else
-            {
-                // Handle formatted strings like "82,000" or "1,234.56" that come from Display lambdas.
-                var s = v.ToString();
-                if (s == null) return false;
-                if (!double.TryParse(s, NumberStyles.Number, CultureInfo.CurrentCulture, out d) &&
-                    !double.TryParse(s, NumberStyles.Number, CultureInfo.InvariantCulture, out d))
-                    return false;
-            }
-            result.Add(d);
+            case null:                  return new(FillKind.Blank);
+            case DateTime dt:           return new(FillKind.Date, Date: dt);
+            case DateOnly d:            return new(FillKind.Date, Date: d.ToDateTime(TimeOnly.MinValue));
+            case bool:                  return new(FillKind.Text);
+            case int or long or short or byte or sbyte or uint or ulong or ushort:
+                                        return new(FillKind.Number, Convert.ToDouble(value), Integral: true);
+            case double or float:       return new(FillKind.Number, Convert.ToDouble(value));
+            case decimal dec:           return new(FillKind.Number, (double)dec);
         }
-        return result.Count > 0;
+
+        // Formatted text such as "82,000" from a Display lambda is still a number
+        var s = value.ToString();
+        if (string.IsNullOrWhiteSpace(s)) return new(FillKind.Blank);
+        if (double.TryParse(s, NumberStyles.Number, CultureInfo.CurrentCulture, out var number) ||
+            double.TryParse(s, NumberStyles.Number, CultureInfo.InvariantCulture, out number))
+            return new(FillKind.Number, number);
+
+        // Excel counts a trailing number of up to 10 digits; a longer one copies
+        var start = s.Length;
+        while (start > 0 && char.IsAsciiDigit(s[start - 1])) start--;
+        var digits = s[start..];
+        return digits.Length is > 0 and <= 10
+            ? new(FillKind.TextNumber, Prefix: s[..start], Digits: digits)
+            : new(FillKind.Text);
     }
 
-    private static bool TryExtractDates(List<object?> values, out List<DateTime> result)
+    private static bool SameFillSeries(FillCell first, FillCell next) => first.Kind == next.Kind && first.Kind switch
     {
-        result = new List<DateTime>(values.Count);
-        foreach (var v in values)
+        FillKind.Number or FillKind.Date => true,
+        FillKind.TextNumber              => string.Equals(first.Prefix, next.Prefix, StringComparison.OrdinalIgnoreCase),
+        _                                => false
+    };
+
+    private static void CloseFillRun(List<int> run, FillCell[] cells, (List<int> Members, Func<int, object?>? ValueAt)?[] groupOf, bool backward)
+    {
+        var members = run.Select(p => cells[p]).ToList();
+        var valueAt = members[0].Kind switch
         {
-            if (v is DateTime dt) { result.Add(dt); continue; }
-            if (v is DateOnly d)  { result.Add(d.ToDateTime(TimeOnly.MinValue)); continue; }
-            return false;
+            FillKind.Number     => NumberSeries(members),
+            FillKind.Date       => DateSeries(members, backward),
+            FillKind.TextNumber => TextNumberSeries(members, backward),
+            _                   => null
+        };
+        foreach (var p in run) groupOf[p] = (run, valueAt);
+    }
+
+    // One number counts up by 1; several follow their least-squares trend line (1, 2, 4 → 5.33, 6.83)
+    private static Func<int, object?> NumberSeries(List<FillCell> members)
+    {
+        var ys = members.Select(c => c.Number).ToList();
+        double slope = 1, intercept = ys[0];
+        if (ys.Count > 1)
+        {
+            var meanX = (ys.Count - 1) / 2.0;
+            var meanY = ys.Average();
+            slope = ys.Select((y, x) => (x - meanX) * (y - meanY)).Sum() / ys.Select((_, x) => (x - meanX) * (x - meanX)).Sum();
+            intercept = meanY - slope * meanX;
         }
-        return result.Count > 0;
+        var integral = members.All(c => c.Integral);
+        return x =>
+        {
+            // 15 significant digits, as Excel keeps, so 0.1 steps don't surface binary noise
+            var v = double.Parse((intercept + slope * x).ToString("G15", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
+            return integral ? (long)Math.Round(v) : v;
+        };
+    }
+
+    // One date counts up by a day; several continue only a constant step, otherwise they copy
+    private static Func<int, object?>? DateSeries(List<FillCell> members, bool backward)
+    {
+        var step = members.Count == 1 ? TimeSpan.FromDays(backward ? -1 : 1) : members[1].Date - members[0].Date;
+        for (var i = 2; i < members.Count; i++)
+            if (members[i].Date - members[i - 1].Date != step) return null;
+        var first = members[0].Date;
+        return x => first + step * x;
+    }
+
+    // W101 → W102 (W100 going up); W101, W103 → W105; uneven steps copy. Counting below zero turns back up
+    // (W1 ↑ W0, W1, W2), and leading zeros keep their width (W009 → W010, W010 ↑ W009) while W10 ↑ W9.
+    private static Func<int, object?>? TextNumberSeries(List<FillCell> members, bool backward)
+    {
+        var numbers = members.Select(c => long.Parse(c.Digits, CultureInfo.InvariantCulture)).ToList();
+        var step = members.Count == 1 ? (backward ? -1 : 1) : numbers[1] - numbers[0];
+        for (var i = 2; i < numbers.Count; i++)
+            if (numbers[i] - numbers[i - 1] != step) return null;
+        var (prefix, digits, first) = (members[0].Prefix, members[0].Digits, numbers[0]);
+        var width = digits.Length > 1 && digits[0] == '0' ? digits.Length : 1;
+        return x => prefix + Math.Abs(first + step * x).ToString(CultureInfo.InvariantCulture).PadLeft(width, '0');
     }
 
     private void AccumulateFillChange(Dictionary<int, List<NxGridCellChange<T>>> rowChanges,

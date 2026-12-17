@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The fill handle now fills what Excel's does. Text ending in a number counts up (W101 → W102, keeping leading zeros), and down when filling up or left, a single number is copied instead of counting up, several numbers follow their trend line, uneven dates and texts repeat, and plain text repeats the whole selection (a, b → a, b, a, b) instead of its last cell.
 - A `DateTime` column whose format has no hour no longer reads digits as a time: `0503` is May 3, not 5:03 AM today, and a committed value never carries a time of day.
 - Ctrl/⌘+D fills from the row the selection was started on. A selection made bottom-up (click the row holding the value, Shift+click a row above) now fills up from that row instead of overwriting it with the top row. Top-down selections behave as before.
 - The .NET 10 package now requires `Microsoft.AspNetCore.Components.Web` 10.0.16 or later, which fixes a high-severity advisory (GHSA-rqwp-67g9-2w53) in its `Microsoft.Extensions.Validation` dependency.

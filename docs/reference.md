@@ -663,18 +663,33 @@ and `OnUpdate` is wired up. Dragging it fills adjacent editable cells in any of 
 
 ### Fill rules
 
-| Source type | Fill behavior |
+The fill handle does what Excel's does; every rule below was checked against Excel's AutoFill.
+
+| Source along the fill axis | Fill behavior |
 |---|---|
-| Single numeric cell | Increment by 1 per step (1 → 2, 3, 4 …) |
-| 2+ numeric cells selected along the fill axis | Detect the linear step and continue the series (1, 3 → 5, 7, 9 …) |
-| `DateTime` / `DateOnly` | Increment by one calendar day per step |
-| Everything else (text, bool, etc.) | Copy the source value into every filled cell |
+| One number | Copy it (5 → 5, 5, 5) |
+| 2+ numbers | Continue their least-squares trend line (10, 20 → 30, 40; 1, 2, 4 → 5.33, 6.83). Integer properties round. |
+| One date | Add one day per step |
+| 2+ dates | Continue a constant step (a week apart → +1 week); uneven dates repeat |
+| One text ending in a number | Count the trailing number up by 1 (W101 → W102, W103) |
+| 2+ texts ending in a number, same prefix | Continue a constant step (W101, W103 → W105, W107); uneven steps repeat |
+| Other text, bool, or a combo column | Repeat the source cells in order (a, b → a, b, a, b) |
 
 ### Series detection
 
-When the selection spans two or more cells along the fill direction, NxGrid reads the first and
-last values, computes the step `(last − first) / (count − 1)`, and extrapolates. Non-numeric
-source values are always copied regardless of selection size.
+- **Groups.** The source splits into runs: consecutive numbers, consecutive dates, or consecutive
+  texts with the same prefix before their trailing number (prefix compared ignoring case; the first
+  cell's prefix is written). Blank cells don't break a run and fill as blank. The fill cycles through
+  the source, each run continuing its own series: W101, X102 → W102, X103, W103, X104;
+  1, a → 2, a, 3, a. A number in a run of one counts up by 1 unless it is the whole source.
+- **Trailing number.** Only the digits at the very end count, up to 10 of them: A1.5 → A1.6,
+  W-1 → W-2, Level 2 → Level 3; 10A and R12345678901 copy.
+- **Leading zeros** keep the source's width (W009 → W010, W010 filled up → W009); without one the
+  number takes its natural width (W99 → W100, W10 filled up → W9).
+- **Filling up or left** runs the series backwards. Below zero a trailing number turns back up, as
+  in Excel: W2 filled up → W1, W0, W1, W2. Numbers go negative (10, 20 filled up → 0, −10).
+- Values are written through the column's parser; ones it rejects are skipped.
+- Ctrl/⌘+D always copies; see [Fill down](behavior.md#fill-down).
 
 ### Constraints
 

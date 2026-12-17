@@ -6,15 +6,16 @@
 <h1>Drag to Fill</h1>
 <p class="doc-intro">
     Select one or more cells, then drag the small green square at the bottom-right corner of
-    the selection to fill adjacent cells. Works in all four directions.
+    the selection to fill adjacent cells. Works in all four directions, and fills what Excel's
+    fill handle would.
 </p>
 
 <div class="doc-section">
     <h2>Number Series</h2>
     <p class="doc-note">
-        Select a single number and drag down — it increments by 1 each step.
         Select two numbers (e.g. 2 and 4) and drag — NxGrid detects the step of 2 and continues
-        the series. Select a column header to select the whole column.
+        the series; uneven numbers follow their trend line. A single number is copied, as in Excel
+        (try the 100 in Value C). Select a column header to select the whole column.
     </p>
     <NxGrid T="FillRow" Data="@numberRows" OnUpdate="@HandleUpdate"
             Editable="true" Cursor="NxGridCursor.Cell" RowGutter="NxGridRowGutter.Numbers">
@@ -26,9 +27,25 @@
 </div>
 
 <div class="doc-section">
+    <h2>Text Ending in a Number</h2>
+    <p class="doc-note">
+        Text that ends in a number counts up: drag <code>W101</code> down for W102, W103 …, keeping
+        leading zeros (<code>C001</code>, <code>C003</code> continue C005, C007). Uneven steps copy.
+        Plain text repeats the whole selection: <code>Open</code>, <code>Closed</code> fills
+        Open, Closed, Open, Closed.
+    </p>
+    <NxGrid T="MarkRow" Data="@markRows" OnUpdate="@HandleMarkUpdate"
+            Editable="true" Cursor="NxGridCursor.Cell" RowGutter="NxGridRowGutter.Numbers">
+        <NxGridColumn Property="@(x => x.Mark)"   Title="Mark"   Width="110" />
+        <NxGridColumn Property="@(x => x.Seq)"    Title="Seq"    Width="110" />
+        <NxGridColumn Property="@(x => x.Status)" Title="Status" Width="110" />
+    </NxGrid>
+</div>
+
+<div class="doc-section">
     <h2>Text Copy</h2>
     <p class="doc-note">
-        Non-numeric values are copied verbatim. Select a cell with a department name and drag
+        Text with no trailing number is copied verbatim. Select a cell with a department name and drag
         down to fill the rows below it. Fill also works leftward and rightward.
     </p>
     <NxGrid T="Person" Data="@textPeople" OnUpdate="@HandlePeopleUpdate"
@@ -59,10 +76,12 @@
     <table class="doc-table">
         <thead><tr><th>Source type</th><th>Fill behavior</th></tr></thead>
         <tbody>
-            <tr><td>Single numeric cell</td><td>Increment by 1 per step</td></tr>
-            <tr><td>2+ numeric cells along fill axis</td><td>Detect step; continue the series (1, 3 → 5, 7, 9 …)</td></tr>
-            <tr><td><code>DateTime</code> / <code>DateOnly</code></td><td>Increment by one calendar day per step</td></tr>
-            <tr><td>Text, bool, or other</td><td>Copy the last value into every filled cell</td></tr>
+            <tr><td>One number</td><td>Copy (5 → 5, 5, 5)</td></tr>
+            <tr><td>2+ numbers along fill axis</td><td>Continue the trend line (1, 3 → 5, 7, 9; 1, 2, 4 → 5.33, 6.83 …)</td></tr>
+            <tr><td>One date</td><td>Add a day per step</td></tr>
+            <tr><td>2+ dates</td><td>Continue a constant step (a week apart → +1 week); uneven dates repeat</td></tr>
+            <tr><td>Text ending in a number</td><td>Count up (W101 → W102; W101, W103 → W105); uneven steps repeat</td></tr>
+            <tr><td>Other text, bool, combo</td><td>Repeat the selection (a, b → a, b, a, b)</td></tr>
         </tbody>
     </table>
     <pre class="doc-code" style="margin-top:12px">@fillCode</pre>
@@ -84,6 +103,27 @@
         ValueB = i <= 2 ? i * 2     : 0,
         ValueC = i == 1 ? 100       : 0,
     }).ToList();
+
+    record MarkRow
+    {
+        public string Mark   { get; set; } = "";
+        public string Seq    { get; set; } = "";
+        public string Status { get; set; } = "";
+    }
+
+    List<MarkRow> markRows = Enumerable.Range(0, 10).Select(i => new MarkRow
+    {
+        Mark   = i == 0 ? "W101" : "",
+        Seq    = i switch { 0 => "C001", 1 => "C003", _ => "" },
+        Status = i switch { 0 => "Open", 1 => "Closed", _ => "" },
+    }).ToList();
+
+    void HandleMarkUpdate(NxGridUpdateArgs<MarkRow> args)
+    {
+        foreach (var row in args.Rows)
+            foreach (var change in row.Changes)
+                change.Apply(row.Row);
+    }
 
     List<Person> textPeople = SampleData.GetPeopleCopy();
 
