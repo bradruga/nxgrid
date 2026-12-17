@@ -801,7 +801,7 @@ Paste reads plain text from the clipboard and parses it as TSV (rows split on `\
 **Paste after a cut** is a move. It is recognized only while the clipboard still holds the text the cut wrote; copying something else in another application first turns it back into an ordinary paste. On a move:
 
 - `TransformPastedValue` receives `rowDelta = colDelta = 0`, so relative references are not shifted — `=C1+1` cut from A1 and pasted at A5 is still `=C1+1`.
-- Each cut cell whose destination cell was actually written is reset to its column default (the same as the Delete key), in the same `OnUpdate` batch as the destination writes. A source cell that is also a destination keeps the pasted value. Source cells whose destination was read-only or off the grid are left alone.
+- Each cut cell whose destination cell was actually written is reset to its column default (the same as the Delete key), in the same `OnUpdate` batch as the destination writes. A source cell that is also a destination keeps the pasted value. Source cells whose destination was read-only or off the grid are left alone, as is a source cell that `CellEditableGetter` blocks.
 - `OnPasted` reports `WasCut = true`. A second paste of the same clipboard is an ordinary paste.
 
 **Single-cell paste** (clipboard contains exactly one row and one column):

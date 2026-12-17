@@ -870,6 +870,7 @@ public partial class NxGrid<T>
                     if (tr >= filteredData.Count || tc >= visibleColumns.Count) continue;
                     if (IsCoveredCell(tr, tc)) continue;
                     if (!IsColumnEditable(visibleColumns[tc])) continue;
+                    if (CellEditableGetter != null && !CellEditableGetter(filteredData[tr], visibleColumns[tc])) continue;
                     // A move keeps the content's meaning, so its offset is zero
                     var value = TransformPastedValue != null
                         ? TransformPastedValue(singleValue, isMove ? 0 : tr - copyOrigin.row, isMove ? 0 : tc - copyOrigin.col)
@@ -908,6 +909,7 @@ public partial class NxGrid<T>
                     if (targetCol >= visibleColumns.Count) continue;
                     if (targetRow < filteredData.Count && IsCoveredCell(targetRow, targetCol)) continue;   // dropped, not written
                     if (!IsColumnEditable(visibleColumns[targetCol])) continue;
+                    if (CellEditableGetter != null && !CellEditableGetter(RowAt(targetRow), visibleColumns[targetCol])) continue;
                     var value = TransformPastedValue != null
                         ? TransformPastedValue(cells[c], rowDelta, colDelta)
                         : cells[c];
