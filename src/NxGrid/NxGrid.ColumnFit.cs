@@ -74,7 +74,7 @@ public partial class NxGrid<T>
                 var headerTextWidth = EstimateStringWidth(col.EffectiveTitle, _charWidths.Bold, _boldAvgWidth);
                 var iconCount = (col.SortState != 0 ? 1 : 0) + (col.FilterState.Count > 0 ? 1 : 0);
                 headerNeeded = (int)Math.Ceiling(headerTextWidth) + headerFixedOverhead
-                             + (HasColumnMenu ? menuButtonWidth : 0) + iconCount * iconWidth;
+                             + (HasColumnMenu && col.HasMenu ? menuButtonWidth : 0) + iconCount * iconWidth;
             }
 
             var ideal = Math.Max(dataNeeded, headerNeeded);

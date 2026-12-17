@@ -1049,10 +1049,10 @@ Call `SetColumnHidden(columnId, hidden)` on the grid reference. The change takes
 ```razor
 <NxGrid T="Person" Data="@people" HasColumnMenu="true">
     @* A row-action column: nothing to sort or filter by, width fixed by design.
-       With Freezable and Hideable off too, its menu would be empty — so it gets no ▾ button. *@
+       HasMenu="false" drops its ▾ button; Hideable="false" keeps it out of Manage columns…. *@
     <NxGridColumn Title="" Width="40" Sizing="Fixed"
                   Sortable="false" Resizable="false" Filterable="false"
-                  Freezable="false" Hideable="false">
+                  Hideable="false" HasMenu="false">
         <Template><button @onclick="@(() => Edit(context))">Edit</button></Template>
     </NxGridColumn>
     <NxGridColumn Property="@(x => x.Name)" Width="200" />
@@ -1066,8 +1066,9 @@ Call `SetColumnHidden(columnId, hidden)` on the grid reference. The change takes
 - `Sortable="false"` stops the header title click and removes Sort Ascending / Sort Descending / Clear Sort from the column menu.
 - `Resizable="false"` removes the resize grip, which also removes double-click auto-size and excludes the column from a multi-column resize.
 - `Filterable="false"` removes the filter panel. A `FilterState` you assign in code still applies, and the grid-wide **Clear All Filters** entry still appears.
+- `HasMenu="false"` removes the ▾ button and the header right-click menu from this column. Turning off the column's own options is not enough, because the grid-wide **Manage columns…**, **Clear All Filters** and **Reset all column widths** entries keep the button while any other column offers them. Use it on narrow utility columns such as a select-all checkbox, where the button crowds out the header.
 
-The ▾ button is rendered only when a column's menu would contain something, so turning all of these off (along with `Freezable` and `Hideable`) leaves the header clean. To take the menu away from every column at once, set `HasColumnMenu="false"` on the grid instead.
+To take the menu away from every column at once, set `HasColumnMenu="false"` on the grid instead.
 
 ---
 

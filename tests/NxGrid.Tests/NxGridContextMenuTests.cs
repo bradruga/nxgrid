@@ -27,6 +27,7 @@ public class NxGridContextMenuTests : BunitContext
         Action<NxGridContextMenuArgs<Row>> showing,
         Action<NxGridContextMenuItemArgs<Row>>? clicked = null,
         bool plainColumn = false,
+        bool hasMenu = true,
         bool headerClickSelects = false,
         Action<NxGridSelectionArgs<Row>>? onSelectionChanged = null,
         NxGridContextMenuTarget targets = NxGridContextMenuTarget.All)
@@ -51,6 +52,8 @@ public class NxGridContextMenuTests : BunitContext
                        .Add(x => x.Filterable, false)
                        .Add(x => x.Freezable, false)
                        .Add(x => x.Hideable, false);
+                if (!hasMenu)
+                    col.Add(x => x.HasMenu, false);
             });
         });
     }
@@ -125,6 +128,29 @@ public class NxGridContextMenuTests : BunitContext
 
         Assert.That(clicked!.Target, Is.EqualTo(NxGridContextMenuTarget.ColumnHeader));
         Assert.That(clicked.Column, Is.Not.Null);
+    }
+
+    [Test]
+    public void HeaderRightClick_HasMenuFalse_PlainPopupWithHostItemsOnly()
+    {
+        var cut = RenderGrid(AddByTarget, hasMenu: false);
+
+        Header(cut).ContextMenu();
+
+        Assert.That(cut.FindAll(".nx-grid-column-menu"), Is.Empty);
+        var items = cut.FindAll(".nx-grid-context-menu .nx-grid-context-item");
+        Assert.That(items.Select(i => i.TextContent.Trim()), Is.EqualTo(new[] { "Insert column" }));
+    }
+
+    [Test]
+    public void HeaderRightClick_HasMenuFalse_NoHostItems_NothingOpens()
+    {
+        var cut = RenderGrid(_ => { }, hasMenu: false);
+
+        Header(cut).ContextMenu();
+
+        Assert.That(cut.FindAll(".nx-grid-context-menu"), Is.Empty);
+        Assert.That(cut.FindAll(".nx-grid-column-menu"), Is.Empty);
     }
 
     [Test]

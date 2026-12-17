@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `HasMenu="false"` on a column drops its ▾ menu button and header right-click menu. Use it for narrow utility columns such as a select-all checkbox. The other columns keep their menus, including Manage columns…, Clear All Filters and Reset all column widths.
+
 ## [0.6.0] - 2026-12-17
 
 ### Added

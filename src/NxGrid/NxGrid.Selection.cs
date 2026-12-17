@@ -498,10 +498,11 @@ public partial class NxGrid<T>
     /// header's menu button is not rendered and right-click does not open an empty popup.
     /// </summary>
     private bool HasMenuContent(NxGridColumn<T> column)
-        => column.CanSort
-           || column.CanFilter
-           || columns.Any(c => c.FilterState.Count > 0)
-           || HasMenuLayoutItems(column);
+        => column.HasMenu
+           && (column.CanSort
+               || column.CanFilter
+               || columns.Any(c => c.FilterState.Count > 0)
+               || HasMenuLayoutItems(column));
 
     private void OnColumnButtonClick(NxGridColumn<T> column)
     {
@@ -852,7 +853,7 @@ public partial class NxGrid<T>
                 var headerTextWidth = EstimateStringWidth(col.EffectiveTitle, _charWidths!.Bold, _boldAvgWidth);
                 var iconCount = (col.SortState != 0 ? 1 : 0) + (col.FilterState.Count > 0 ? 1 : 0);
                 headerNeeded = (int)Math.Ceiling(headerTextWidth) + headerFixedOverhead
-                             + (HasColumnMenu ? menuButtonWidth : 0) + iconCount * iconWidth;
+                             + (HasColumnMenu && col.HasMenu ? menuButtonWidth : 0) + iconCount * iconWidth;
             }
             var newWidth = Math.Max(dataNeeded, headerNeeded);
 

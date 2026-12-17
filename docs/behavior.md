@@ -1069,7 +1069,7 @@ Section boundaries are automatically separated by a `<hr>` divider whenever both
 
 `OnContextMenuShowing` can also run for a right-click on a column header and on a row gutter cell (row number, blank, or drag handle). It is opt-in: `ContextMenuTargets` defaults to `Cell`, and the handler is only called for the targets it includes — `ContextMenuTargets="NxGridContextMenuTarget.All"` turns on all three — so a handler written for cells alone never sees a null `Row` or `Column`. `args.Target` says where the click landed — `Cell`, `ColumnHeader` or `RowGutter` — and `Row` is `null` for a header while `Column` is `null` for the gutter. Header and gutter menus contain the host's items only: no Cut, Copy, Paste or Focus Cell, and `Section` is ignored (items render in list order; `Separator` still works).
 
-**Column header.** When the column menu would open for that column — it has sortable, filterable, freezable or hideable content and `HasColumnMenu` is on — the host's items are appended to it, below the freeze / hide / manage group and above the filter panel. The ▾ button shows the same items, so the handler runs for it too. When the column menu has nothing to show, or `HasColumnMenu` is `false`, a header right-click opens a plain popup of the host's items at the pointer. With no items added, a right-click on such a header does nothing.
+**Column header.** When the column menu would open for that column — it has sortable, filterable, freezable or hideable content, `HasColumnMenu` is on and the column's `HasMenu` is not `false` — the host's items are appended to it, below the freeze / hide / manage group and above the filter panel. The ▾ button shows the same items, so the handler runs for it too. When the column menu has nothing to show, or `HasColumnMenu` or the column's `HasMenu` is `false`, a header right-click opens a plain popup of the host's items at the pointer. With no items added, a right-click on such a header does nothing.
 
 **Row gutter.** A right-click opens a plain popup of the host's items at the pointer. When `HeaderClickSelects` is on and the row is not already inside the selection, the row is selected first, as a left-click on the gutter would, and `OnSelectionChanged` fires before the handler runs. With no items added, nothing opens. The browser's own menu is suppressed on the gutter whenever `RowGutter` is an enabled target with a handler set.
 
@@ -1111,7 +1111,7 @@ All other JS-dependent operations are no-ops if `jsInterop` is null, and silentl
 
 ## Column menu contents
 
-The ▾ button appears on a column only when `HasColumnMenu = true` **and** that column's menu would render at least one entry. Right-clicking such a header does nothing and falls through to the browser's own menu. The menu is built from four groups, each independently conditional:
+The ▾ button appears on a column only when `HasColumnMenu = true`, the column's `HasMenu` is not `false`, **and** that column's menu would render at least one entry. Right-clicking such a header does nothing and falls through to the browser's own menu. The menu is built from four groups, each independently conditional:
 
 | Group | Shown when |
 |---|---|
@@ -1120,7 +1120,7 @@ The ▾ button appears on a column only when `HasColumnMenu = true` **and** that
 | Freeze / Hide / Manage columns… / Reset all column widths | the column is `Freezable` or `Hideable`, or any column is hideable, or any column has a user-set width |
 | Filter panel | the column is filterable — `Filterable="true"` and it has a filter key |
 
-Dividers are drawn only between groups that actually rendered, so a menu never opens with a leading, trailing, or doubled divider. A column configured with `Sortable="false" Filterable="false" Freezable="false" Hideable="false"` — a template-only action column, typically — has no menu and no ▾ button at all.
+Dividers are drawn only between groups that actually rendered, so a menu never opens with a leading, trailing, or doubled divider. Because of the grid-wide entries in the third group, a column still gets a ▾ button while any other column is hideable or has a user-set width, even with all of its own options off. To drop the menu from one column regardless, set `HasMenu="false"` on it. That is typical for a template-only action column or a select-all checkbox column.
 
 The menu is 300px wide by default and widens to fit the longest value in the filter list, up to 500px. The width is set from the value text when the menu opens, so it does not change as the virtualized list scrolls. Values that do not fit at 500px scroll horizontally inside the list; a value wider than 2000px is cut off with an ellipsis, and its full text is in the label tooltip.
 

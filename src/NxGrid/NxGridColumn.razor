@@ -127,6 +127,12 @@
     [Parameter] public bool Hideable { get; set; } = true;
 
     /// <summary>
+    /// When <c>false</c>, the column has no ▾ menu button and right-clicking its header opens no
+    /// column menu. Sort, filter and hide stay governed by their own parameters. Default: <c>true</c>.
+    /// </summary>
+    [Parameter] public bool HasMenu { get; set; } = true;
+
+    /// <summary>
     /// Controls whether this column is rendered at all. When <c>false</c>, the column is excluded
     /// from the grid and from the column chooser; the user cannot show it. Unlike <see cref="Hidden"/>,
     /// this is not user-controlled and is never persisted. Use for authorization-based column

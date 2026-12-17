@@ -928,10 +928,10 @@ public enum MemberType
                   Alignment="NxGridColumnAlignment.Right" />
     <NxGridColumn Property="@(x => x.LastName)"   Width="140" Filterable="false" />
 
-    // Everything off: no menu content at all, so the column gets no menu button.
+    // HasMenu="false" — no menu button and no header right-click menu.
     <NxGridColumn Title="" Width="70" Sizing="NxGridColumnSizing.Fixed"
                   Sortable="false" Resizable="false" Filterable="false"
-                  Freezable="false" Hideable="false">
+                  Hideable="false" HasMenu="false">
         <Template><button>Edit</button></Template>
     </NxGridColumn>
 </NxGrid>

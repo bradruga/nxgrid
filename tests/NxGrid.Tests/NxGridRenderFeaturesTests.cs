@@ -212,6 +212,42 @@ public class NxGridRenderFeaturesTests : BunitContext
         Assert.That(cut.FindAll(".nx-grid-menu-button").Count, Is.EqualTo(1));
     }
 
+    // ── HasMenu (per column) ──────────────────────────────────────────────────
+
+    [Test]
+    public void HasMenu_False_HidesMenuButton()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var cut = Render<NxGrid<Row>>(p => p
+            .Add(x => x.Data, [new Row("Alice", 1)])
+            .AddChildContent<NxGridColumn<Row>>(col => col
+                .Add(x => x.Display, r => r.Name)
+                .Add(x => x.HasMenu, false)));
+
+        Assert.That(cut.FindAll(".nx-grid-menu-button"), Is.Empty);
+    }
+
+    [Test]
+    public void HasMenu_False_WithOtherHideableColumn_OnlyTheOtherHasButton()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var cut = Render<NxGrid<Row>>(p => p
+            .Add(x => x.Data, [new Row("Alice", 1)])
+            .AddChildContent<NxGridColumn<Row>>(col => col
+                .Add(x => x.Display, r => r.Count)
+                .Add(x => x.Sortable, false)
+                .Add(x => x.Filterable, false)
+                .Add(x => x.Freezable, false)
+                .Add(x => x.Hideable, false)
+                .Add(x => x.HasMenu, false))
+            .AddChildContent<NxGridColumn<Row>>(col => col
+                .Add(x => x.Display, r => r.Name)));
+
+        var headers = cut.FindAll(".nx-grid-header-row .nx-grid-cell");
+        Assert.That(headers[0].QuerySelector(".nx-grid-menu-button"), Is.Null);
+        Assert.That(headers[1].QuerySelector(".nx-grid-menu-button"), Is.Not.Null);
+    }
+
     // ── ShowCopyWithHeaders ───────────────────────────────────────────────────
 
     private static IRenderedComponent<NxGrid<Row>> RenderWithContextMenu(BunitContext ctx, bool? showCopyWithHeaders, bool withUpdate = false)

@@ -138,9 +138,9 @@
     <p class="doc-note">
         Try it below: <strong>Department</strong> cannot be sorted but can still be filtered and
         resized. <strong>Age</strong> sorts but has no grip. <strong>Last Name</strong> sorts and
-        resizes but cannot be filtered. The <strong>Edit</strong> column has all four off plus
-        <code>Freezable</code> and <code>Hideable</code> — with nothing left to show, it gets no
-        ▾ button at all.
+        resizes but cannot be filtered. The <strong>Edit</strong> column has all three off plus
+        <code>HasMenu="false"</code>, so it gets no ▾ button at all. Turning off its own options
+        is not enough, because Manage columns… still applies while any other column is hideable.
     </p>
     <NxGrid T="Person" Data="@SampleData.People.ToList()" Cursor="@NxGridCursor.Cell" HasColumnMenu="true">
         <NxGridColumn Property="@(x => x.FirstName)"  Width="160" />
@@ -149,7 +149,7 @@
         <NxGridColumn Property="@(x => x.LastName)"   Width="140" Filterable="false" />
         <NxGridColumn Title="" Width="70" Sizing="NxGridColumnSizing.Fixed"
                       Sortable="false" Resizable="false" Filterable="false"
-                      Freezable="false" Hideable="false">
+                      Hideable="false" HasMenu="false">
             <Template><button class="demo-btn">Edit</button></Template>
         </NxGridColumn>
     </NxGrid>
