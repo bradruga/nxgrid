@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-17
+
 ### Added
 
 - Shift+click in a column filter's value list ticks or unticks every value between the last one clicked and this one.
