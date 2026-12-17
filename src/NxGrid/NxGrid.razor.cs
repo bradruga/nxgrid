@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.AspNetCore.Components.Web.Virtualization;
 using Microsoft.JSInterop;
 
 // NxGrid<T> is split across the following partial class files:
@@ -523,6 +524,7 @@ public partial class NxGrid<T>
     private bool prevShowReadOnlyStyling = true;
     private List<T> filteredData = [];
     private List<int> rowIndices = [];
+    private Virtualize<int>? virtualizer;
     private List<NxGridColumn<T>> columns = [];
     private List<NxGridColumn<T>> visibleColumns = [];
     private int lastColumnCount;

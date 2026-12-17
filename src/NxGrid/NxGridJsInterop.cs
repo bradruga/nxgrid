@@ -124,6 +124,10 @@ public class NxGridJsInterop<T> : IAsyncDisposable
     public Task ScrollCellIntoView(int rowIndex, int rowHeight, int colIndex)
         => Guarded(() => jsObject.InvokeVoidAsync("scrollCellIntoView", rowIndex, rowHeight, colIndex).AsTask());
 
+    /// <summary>As <see cref="ScrollCellIntoView"/>; returns <c>false</c> when the row is not rendered.</summary>
+    public Task<bool> ScrollCellIntoViewChecked(int rowIndex, int rowHeight, int colIndex)
+        => Guarded(() => jsObject.InvokeAsync<bool>("scrollCellIntoViewChecked", rowIndex, rowHeight, colIndex).AsTask(), true);
+
     public Task FocusGrid()
         => Guarded(() => jsObject.InvokeVoidAsync("focusGrid").AsTask());
 

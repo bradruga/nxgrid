@@ -9,7 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A .NET 11 build of the package, which requires `Microsoft.AspNetCore.Components.Web` 11.0.0 or later.
 - `HasMenu="false"` on a column drops its ▾ menu button and header right-click menu. Use it for narrow utility columns such as a select-all checkbox. The other columns keep their menus, including Manage columns…, Clear All Filters and Reset all column widths.
+
+### Fixed
+
+- On .NET 11, a row appended while the grid was scrolled to the bottom stayed blank when `SelectCell`, keyboard navigation or another scroll-into-view moved to it. Only a mouse-wheel scroll rendered it.
 
 ## [0.6.0] - 2026-12-17
 

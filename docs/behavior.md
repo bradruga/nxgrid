@@ -303,6 +303,8 @@ If there is no active selection when a navigation key is pressed, a selection is
 
 All navigation scrolls the target cell into view via JS interop.
 
+**.NET 11.** The .NET 11 `<Virtualize>` ignores scrolls it did not start, so a row outside its rendered window stays blank when the grid scrolls to it. This happens, for example, when the host appends a row while the grid is scrolled to the bottom and then calls `SelectCell` on it. On .NET 11, when the target row is not in the DOM after the scroll, the grid calls `Virtualize.ScrollToItemAsync` to render the row, then scrolls again for the header and the horizontal axis. Such a jump leaves the target row at the top of the view, or at the bottom when it is among the last rows. A scroll to a row that is already rendered is unchanged. .NET 8 and .NET 10 keep the plain JS scroll.
+
 Page size is queried from JS (based on actual container height and `RowHeight`). If JS is not yet initialized, page size defaults to 10.
 
 ### Ctrl+Arrow edge-jumping

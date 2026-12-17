@@ -753,6 +753,13 @@ class NxGrid {
         }
     }
 
+    // As scrollCellIntoView; false when the row is not in the DOM (outside Virtualize's window).
+    scrollCellIntoViewChecked(rowIndex, rowHeight, colIndex) {
+        this.scrollCellIntoView(rowIndex, rowHeight, colIndex);
+        const gridElement = document.getElementById(this.id);
+        return !gridElement || gridElement.querySelector(`:scope > .nx-grid-row[data-row="${rowIndex}"]`) !== null;
+    }
+
     focusGrid() {
         const el = document.getElementById(this.id);
         if (!el) return;

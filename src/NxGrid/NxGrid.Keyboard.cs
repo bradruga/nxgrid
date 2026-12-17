@@ -495,7 +495,16 @@ public partial class NxGrid<T>
 
     private async Task ScrollCellIntoView(int rowIndex, int colIndex)
     {
-        if (jsInterop != null)
-            await jsInterop.ScrollCellIntoView(rowIndex, RowHeight, colIndex);
+        if (jsInterop == null) return;
+#if NET11_0_OR_GREATER
+        if (IsVirtualized && virtualizer != null)
+        {
+            if (await jsInterop.ScrollCellIntoViewChecked(rowIndex, RowHeight, colIndex)) return;
+            // .NET 11's Virtualize ignores scrolls it did not start, so it never renders a row outside its window.
+            try { await virtualizer.ScrollToItemAsync(rowIndex); }
+            catch (InvalidOperationException) { return; }   // Virtualize's JS is not initialized yet
+        }
+#endif
+        await jsInterop.ScrollCellIntoView(rowIndex, RowHeight, colIndex);
     }
 }

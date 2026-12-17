@@ -145,4 +145,4 @@ Set `JSInterop.Mode = JSRuntimeMode.Loose` to suppress unmatched JS invocations.
 
 ## Package Management
 
-Dependencies are centrally versioned in `Directory.Packages.props`. When adding a NuGet reference: add `<PackageVersion>` there, then reference in `.csproj` without a version. The library targets .NET 10.0 only.
+Dependencies are centrally versioned in `Directory.Packages.props`. When adding a NuGet reference: add `<PackageVersion>` there, then reference in `.csproj` without a version. The library targets net8.0, net10.0 and net11.0; each pins `Microsoft.AspNetCore.Components.Web` with a `VersionOverride` in `NxGrid.csproj`.
