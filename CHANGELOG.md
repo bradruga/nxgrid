@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-17
+
 ### Added
 
 - A .NET 11 build of the package, which requires `Microsoft.AspNetCore.Components.Web` 11.0.0 or later.
