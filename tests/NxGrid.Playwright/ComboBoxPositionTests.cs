@@ -56,6 +56,20 @@ public class ComboBoxPositionTests : PageTest
         return new LTRB(box.X, box.Y, box.X + box.Width, box.Y + box.Height);
     }
 
+    // Read once two animation-frame-separated measurements agree, so a pass still positioning the element isn't measured.
+    private async Task<LTRB> SettledBoxAsync(ILocator locator)
+    {
+        var box = await BoxAsync(locator);
+        for (var i = 0; i < 20; i++)
+        {
+            await Page.EvaluateAsync("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))");
+            var next = await BoxAsync(locator);
+            if (next == box) return next;
+            box = next;
+        }
+        return box;
+    }
+
     private record LTRB(float Left, float Top, float Right, float Bottom)
     {
         public float Width  => Right - Left;
@@ -82,16 +96,16 @@ public class ComboBoxPositionTests : PageTest
         await GoToPage();
         await CentreGridAsync();
 
-        var cell = await BoxAsync(ComboCell(1));
+        var cell = await SettledBoxAsync(ComboCell(1));
         await OpenFullListAsync(1);
 
-        var opened = await BoxAsync(Dropdown);
+        var opened = await SettledBoxAsync(Dropdown);
         Assert.That(opened.Top, Is.EqualTo(cell.Bottom).Within(2), "dropdown does not hang from the cell");
 
         await Input.FillAsync("meet");
         await Expect(Items).ToHaveCountAsync(1);
 
-        var filtered = await BoxAsync(Dropdown);
+        var filtered = await SettledBoxAsync(Dropdown);
         Assert.That(filtered.Top, Is.EqualTo(cell.Bottom).Within(2), "dropdown moved away from the cell while filtering");
         Assert.That(filtered.Height, Is.LessThan(opened.Height), "test setup: filtering did not shrink the list");
     }
@@ -102,10 +116,10 @@ public class ComboBoxPositionTests : PageTest
         await GoToPage();
         await PlaceGridBottomAsync(gapBelow: 6);
 
-        var cell = await BoxAsync(ComboCell(7));
+        var cell = await SettledBoxAsync(ComboCell(7));
         await OpenFullListAsync(7);
 
-        var box = await BoxAsync(Dropdown);
+        var box = await SettledBoxAsync(Dropdown);
         var viewport = Page.ViewportSize!;
 
         // Precondition: opening downward really would have run off the bottom.
@@ -127,14 +141,15 @@ public class ComboBoxPositionTests : PageTest
         await GoToPage();
         await PlaceGridBottomAsync(gapBelow: 6);
 
-        var cell = await BoxAsync(ComboCell(7));
+        var cell = await SettledBoxAsync(ComboCell(7));
         await OpenFullListAsync(7);
-        var opened = await BoxAsync(Dropdown);
+        var opened = await SettledBoxAsync(Dropdown);
 
         await Input.FillAsync("meet");
         await Expect(Items).ToHaveCountAsync(1);
 
-        var filtered = await BoxAsync(Dropdown);
+        var filtered = await SettledBoxAsync(Dropdown);
+        cell = await SettledBoxAsync(ComboCell(7));   // the anchor is where the cell is now
 
         Assert.That(filtered.Height, Is.LessThan(opened.Height), "test setup: filtering did not shrink the list");
         Assert.That(filtered.Bottom, Is.EqualTo(cell.Top).Within(2),
