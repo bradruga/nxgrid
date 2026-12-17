@@ -19,6 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Ctrl/⌘+D fills from the row the selection was started on. A selection made bottom-up (click the row holding the value, Shift+click a row above) now fills up from that row instead of overwriting it with the top row. Top-down selections behave as before.
 - The .NET 10 package now requires `Microsoft.AspNetCore.Components.Web` 10.0.16 or later, which fixes a high-severity advisory (GHSA-rqwp-67g9-2w53) in its `Microsoft.Extensions.Validation` dependency.
 
+### Fixed
+
+- Dragging the fill handle in the rightmost column no longer shows a horizontal scrollbar until the mouse is released; the fill preview sat one border-width to the right of the cells.
+- The cursor stays a crosshair for the whole fill-handle drag; before, it changed back to the grid's cell cursor over the cells.
+
 ## [0.5.8] - 2026-12-09
 
 ### Added

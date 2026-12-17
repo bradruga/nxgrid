@@ -1628,6 +1628,10 @@ class NxGrid {
         const headerRow = gridElement.querySelector('.nx-grid-header-row');
         const headerHeight = headerRow ? headerRow.offsetHeight : 0;
         const gridRect = gridElement.getBoundingClientRect();
+        // The preview is positioned in the padding box, inside the grid's border; measuring from the
+        // border edge put it a border-width right, past the last column, and showed a scrollbar.
+        const originX = gridRect.left + gridElement.clientLeft;
+        const originY = gridRect.top + gridElement.clientTop;
         const headerCells = headerRow ? Array.from(headerRow.querySelectorAll('.nx-grid-cell')) : [];
         const colCount = headerCells.length;
 
@@ -1635,8 +1639,8 @@ class NxGrid {
         const colBounds = headerCells.map(c => {
             const r = c.getBoundingClientRect();
             return {
-                left:  r.left  - gridRect.left + gridElement.scrollLeft,
-                right: r.right - gridRect.left + gridElement.scrollLeft,
+                left:  r.left  - originX + gridElement.scrollLeft,
+                right: r.right - originX + gridElement.scrollLeft,
             };
         });
 
@@ -1654,7 +1658,7 @@ class NxGrid {
             return headerHeight + (idx + 1) * rowHeight;
         };
         const getRowAtY = (clientY) => {
-            const relY = clientY - gridRect.top + gridElement.scrollTop;
+            const relY = clientY - originY + gridElement.scrollTop;
             if (!varHeight) {
                 const dataY = relY - headerHeight;
                 return Math.max(0, Math.min(rowCount - 1, Math.floor(dataY / rowHeight)));
@@ -1666,7 +1670,7 @@ class NxGrid {
             return Math.max(0, rows.length - 1);
         };
         const getColAtX = (clientX) => {
-            const relX = clientX - gridRect.left + gridElement.scrollLeft;
+            const relX = clientX - originX + gridElement.scrollLeft;
             for (let c = 0; c < colBounds.length; c++) {
                 if (relX < colBounds[c].right) return c;
             }
@@ -1689,8 +1693,8 @@ class NxGrid {
         let fillCount = 0;
 
         const updatePreview = (clientX, clientY) => {
-            const relX = clientX - gridRect.left + gridElement.scrollLeft;
-            const relY = clientY - gridRect.top  + gridElement.scrollTop;
+            const relX = clientX - originX + gridElement.scrollLeft;
+            const relY = clientY - originY + gridElement.scrollTop;
 
             const extendDown  = Math.max(0, relY - srcBottom);
             const extendUp    = Math.max(0, srcTop  - relY);
@@ -1756,7 +1760,8 @@ class NxGrid {
 
         const mouseMoveHandler = (e) => updatePreview(e.clientX, e.clientY);
         document.addEventListener('mousemove', mouseMoveHandler);
-        document.body.style.cursor    = 'crosshair';
+        // A class, not body.style.cursor: cells set their cursor inline, which only !important overrides
+        document.documentElement.classList.add('nx-grid-fill-dragging');
         document.body.style.userSelect = 'none';
 
         const result = await new Promise(resolve => {
@@ -1768,7 +1773,7 @@ class NxGrid {
         });
 
         preview.remove();
-        document.body.style.cursor    = '';
+        document.documentElement.classList.remove('nx-grid-fill-dragging');
         document.body.style.userSelect = '';
 
         return result;

@@ -1663,4 +1663,9 @@
   background-color: rgba(33, 115, 70, 0.06);
 }
 
+.nx-grid-fill-dragging,
+.nx-grid-fill-dragging * {
+  cursor: crosshair !important;
+}
+
 /*# sourceMappingURL=nx-grid.css.map */

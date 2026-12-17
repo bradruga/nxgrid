@@ -1813,3 +1813,9 @@ $nx-grid-readonly-bg:     rgba(128, 128, 128, 0.14) !default;
     border: 1.5px dashed var(--nx-grid-selection-border);
     background-color: rgba(33, 115, 70, 0.06);
 }
+
+// On <html> while the fill handle is dragged; !important beats the cells' inline cursor
+.nx-grid-fill-dragging,
+.nx-grid-fill-dragging * {
+    cursor: crosshair !important;
+}
