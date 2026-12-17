@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Ctrl/⌘+D fills from the row the selection was started on. A selection made bottom-up (click the row holding the value, Shift+click a row above) now fills up from that row instead of overwriting it with the top row. Top-down selections behave as before.
 - The .NET 10 package now requires `Microsoft.AspNetCore.Components.Web` 10.0.16 or later, which fixes a high-severity advisory (GHSA-rqwp-67g9-2w53) in its `Microsoft.Extensions.Validation` dependency.
 
 ## [0.5.8] - 2026-12-09

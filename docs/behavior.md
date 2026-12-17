@@ -687,12 +687,12 @@ When a date is committed (by clicking a day or pressing Enter on the highlighted
 
 ## Fill down
 
-Ctrl/⌘+D copies each selected column's top cell down into the rest of that column's selection, as in Excel. With a single row selected, each cell copies the cell above it instead; on the first row that does nothing. It needs an `OnUpdate` handler; without one the key only reaches `OnKeyPressed`.
+Ctrl/⌘+D copies each selected column's cell in the row the selection was started on (the anchor's row) into the rest of that column's selection. A selection made top-down fills down, as in Excel; one made bottom-up — click the row holding the value, Shift+click a row above — fills up, where Excel would still fill from the top. With a single row selected, each cell copies the cell above it instead; on the first row that does nothing. It needs an `OnUpdate` handler; without one the key only reaches `OnKeyPressed`.
 
 - Values are copied, never extended as a series — use the fill handle for that ([Drag to fill](reference.md#drag-to-fill)).
-- The source is the cell's copy text (`CopyGetter ?? Display ?? Property`) written through the paste pipeline: `TransformPastedValue` receives `(text, targetRow - sourceRow, 0)`, combo text resolves to its `Id`, and the column parses it.
+- The source is the cell's copy text (`CopyGetter ?? Display ?? Property`) written through the paste pipeline: `TransformPastedValue` receives `(text, targetRow - sourceRow, 0)` — negative when filling up — combo text resolves to its `Id`, and the column parses it.
 - Read-only columns and cells blocked by `CellEditableGetter` are skipped silently, as are cells covered by a span; a column whose source cell is covered is left alone.
-- Each range of a multi-range selection fills on its own.
+- Each range of a multi-range selection fills on its own, from the row that range was started on.
 - `OnUpdating` fires once with `Kind = FillDown`, then one `OnUpdate` with every changed row. The selection doesn't move.
 - An `OnKeyPressed` handler that sets `args.Handled = true` for the key suppresses the fill.
 

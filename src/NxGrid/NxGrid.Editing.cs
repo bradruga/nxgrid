@@ -732,7 +732,7 @@ public partial class NxGrid<T>
         StateHasChanged();
     }
 
-    // Ctrl+D (Excel): each column's top cell copied down its range; a one-row range copies the row above. See behavior.md#fill-down.
+    // Ctrl+D: each column's cell in the row the range was started on, copied to the rest of the range; a one-row range copies the row above. See behavior.md#fill-down.
     private async Task FillDownSelection()
     {
         var rowChanges = new Dictionary<int, List<NxGridCellChange<T>>>();
@@ -744,7 +744,7 @@ public partial class NxGrid<T>
             var maxRow = Math.Min(Math.Max(range.StartRow, range.EndRow), filteredData.Count - 1);
             var minCol = Math.Min(range.StartCol, range.EndCol);
             var maxCol = Math.Min(Math.Max(range.StartCol, range.EndCol), visibleColumns.Count - 1);
-            var sourceRow = minRow == maxRow ? minRow - 1 : minRow;
+            var sourceRow = minRow == maxRow ? minRow - 1 : Math.Min(range.StartRow, maxRow);
             if (sourceRow < 0 || maxRow < minRow) continue;
 
             for (var c = minCol; c <= maxCol; c++)
@@ -754,9 +754,9 @@ public partial class NxGrid<T>
                 if (IsCoveredCell(sourceRow, c)) continue;
                 var text = getter(filteredData[sourceRow])?.ToString() ?? "";
 
-                for (var r = sourceRow + 1; r <= maxRow; r++)
+                for (var r = minRow; r <= maxRow; r++)
                 {
-                    if (!visitedCells.Add((r, c))) continue;
+                    if (r == sourceRow || !visitedCells.Add((r, c))) continue;
                     if (IsCoveredCell(r, c)) continue;
                     if (CellEditableGetter != null && !CellEditableGetter(filteredData[r], column)) continue;
                     var value = TransformPastedValue != null ? TransformPastedValue(text, r - sourceRow, 0) : text;

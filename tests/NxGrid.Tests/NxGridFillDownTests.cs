@@ -6,7 +6,7 @@ using System.Linq.Expressions;
 
 namespace NxGrid.Tests;
 
-// Ctrl/⌘+D copies each column's top cell down the selection. See docs/behavior.md, "Fill down".
+// Ctrl/⌘+D copies each column's cell in the range's start row across the rest of it. See docs/behavior.md, "Fill down".
 [TestFixture]
 [FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
 public class NxGridFillDownTests : BunitContext
@@ -33,7 +33,8 @@ public class NxGridFillDownTests : BunitContext
     ];
 
     private IRenderedComponent<NxGrid<Row>> RenderGrid(List<Row> rows, bool qtyEditable = true,
-        Func<Row, NxGridColumn<Row>, bool>? cellEditable = null, bool claimKeys = false)
+        Func<Row, NxGridColumn<Row>, bool>? cellEditable = null, bool claimKeys = false,
+        Func<string, int, int, string>? transform = null)
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         return Render<NxGrid<Row>>(p =>
@@ -57,14 +58,16 @@ public class NxGridFillDownTests : BunitContext
                      new[] { new Option("Y", "Yes"), new Option("N", "No") }, o => o.Key, o => o.Label)));
             if (cellEditable != null)
                 p.Add(x => x.CellEditableGetter, cellEditable);
+            if (transform != null)
+                p.Add(x => x.TransformPastedValue, transform);
             if (claimKeys)
                 p.Add(x => x.OnKeyPressed, EventCallback.Factory.Create<NxGridKeyPressedArgs>(this, args => args.Handled = true));
         });
     }
 
-    private static Task Click(IRenderedComponent<NxGrid<Row>> cut, int row, int col, bool shift = false) =>
+    private static Task Click(IRenderedComponent<NxGrid<Row>> cut, int row, int col, bool shift = false, bool ctrl = false) =>
         cut.FindAll(".nx-grid-row")[row].QuerySelectorAll(".nx-grid-cell")[col]
-            .TriggerEventAsync("onmousedown", new MouseEventArgs { Button = 0, ShiftKey = shift });
+            .TriggerEventAsync("onmousedown", new MouseEventArgs { Button = 0, ShiftKey = shift, CtrlKey = ctrl });
 
     private static Task CtrlD(IRenderedComponent<NxGrid<Row>> cut) =>
         cut.Find(".nx-grid").TriggerEventAsync("onkeydown", new KeyboardEventArgs { Key = "d", CtrlKey = true });
@@ -86,6 +89,50 @@ public class NxGridFillDownTests : BunitContext
         Assert.That(updates[0].Rows.Select(r => r.Row), Is.EqualTo(rows.Skip(1)));
         Assert.That(updating.Single().Kind, Is.EqualTo(NxGridUpdateKind.FillDown));
         Assert.That(cut.FindAll(".nx-grid-cell-selected, .nx-grid-cell-anchor"), Has.Count.EqualTo(12), "selection unchanged");
+    }
+
+    [Test]
+    public async Task BottomUpRange_FillsUpFromTheStartRow_StartRowUntouched()
+    {
+        var rows = Rows();
+        var cut = RenderGrid(rows);
+
+        await Click(cut, 3, 0);
+        await Click(cut, 1, 1, shift: true);
+        await CtrlD(cut);
+
+        Assert.That(rows.Select(r => r.Mark), Is.EqualTo(new[] { "W003", "C103", "C103", "C103" }));
+        Assert.That(rows.Select(r => r.Qty), Is.EqualTo(new[] { 5, 3, 3, 3 }), "each column copies its own start-row cell");
+        Assert.That(updates.Single().Rows.Select(r => r.Row), Is.EqualTo(new[] { rows[1], rows[2] }));
+    }
+
+    [Test]
+    public async Task BottomUpRange_TransformGetsNegativeRowOffset()
+    {
+        var offsets = new List<int>();
+        var rows = Rows();
+        var cut = RenderGrid(rows, transform: (text, rowDelta, _) => { offsets.Add(rowDelta); return text; });
+
+        await Click(cut, 3, 0);
+        await Click(cut, 1, 0, shift: true);
+        await CtrlD(cut);
+
+        Assert.That(offsets, Is.EquivalentTo(new[] { -2, -1 }));
+    }
+
+    [Test]
+    public async Task CtrlClickRange_FillsFromItsOwnStartRow()
+    {
+        var rows = Rows();
+        var cut = RenderGrid(rows);
+
+        await Click(cut, 0, 0);
+        await Click(cut, 1, 0, shift: true);
+        await Click(cut, 3, 0, ctrl: true);
+        await Click(cut, 2, 0, shift: true);
+        await CtrlD(cut);
+
+        Assert.That(rows.Select(r => r.Mark), Is.EqualTo(new[] { "W003", "W003", "C103", "C103" }));
     }
 
     [Test]
