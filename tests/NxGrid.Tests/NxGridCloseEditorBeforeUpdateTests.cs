@@ -80,7 +80,7 @@ public class NxGridCloseEditorBeforeUpdateTests : BunitContext
     }
 
     [Test]
-    public async Task On_KeystrokeWhileOnUpdatePending_OpensNoEditor()
+    public async Task On_KeystrokeWhileOnUpdatePending_OpensItsEditorAfterOnUpdate()
     {
         var confirm = new TaskCompletionSource<bool>();
         var updated = false;
@@ -88,12 +88,11 @@ public class NxGridCloseEditorBeforeUpdateTests : BunitContext
 
         await TypeAndPressEnter(cut, "Amy");
         cut.WaitForAssertion(() => Assert.That(updated, Is.True));
-        await cut.Find(".nx-grid").TriggerEventAsync("onkeydown", new KeyboardEventArgs { Key = "x" });
+        _ = cut.InvokeAsync(() => cut.Find(".nx-grid").TriggerEventAsync("onkeydown", new KeyboardEventArgs { Key = "x" }));
         Assert.That(cut.FindAll(".nx-grid-edit-input"), Is.Empty);
 
         await cut.InvokeAsync(() => confirm.SetResult(true));
-        await cut.Find(".nx-grid").TriggerEventAsync("onkeydown", new KeyboardEventArgs { Key = "F2" });
-        Assert.That(cut.FindAll(".nx-grid-edit-input"), Has.Count.EqualTo(1));
+        cut.WaitForAssertion(() => Assert.That(cut.Find(".nx-grid-edit-input").GetAttribute("value"), Is.EqualTo("x")));
     }
 
     [Test]

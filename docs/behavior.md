@@ -413,7 +413,18 @@ By default the editor stays open while `OnUpdate` is awaited, showing the value 
 2. `OnUpdate` is awaited. The cell shows its **old** value meanwhile; if the handler declines to apply the change, that is where it stays.
 3. The grid re-renders, showing whatever the handler applied.
 
-While `OnUpdate` is pending no new editor opens: typing, F2 and double-click are ignored. `CommitEditAsync()` still completes only after `OnUpdate` has finished. With the editor closed first, `OnSelectionChanged` for the post-commit move fires before `OnUpdate` rather than after it.
+While `OnUpdate` is pending no new editor opens. Keys typed meanwhile are held and replayed once it returns (see [Typing across a commit](#typing-across-a-commit)); a double-click is ignored. `CommitEditAsync()` still completes only after `OnUpdate` has finished. With the editor closed first, `OnSelectionChanged` for the post-commit move fires before `OnUpdate` rather than after it.
+
+#### Typing across a commit
+
+A commit started by a key (Enter, Tab, an arrow, or the Enter/Tab that adds a new row) takes one server round trip plus however long `OnUpdate` runs. Keys pressed in that time would otherwise land in the editor being closed, or on a grid that opens no editor yet, and be lost. The grid holds them and, once the commit and any new row have settled, replays them in order as if they had just been pressed. Keying `W12` Enter `W13` Enter at full speed therefore fills two cells.
+
+Held keys are discarded instead of replayed when:
+
+- the commit was refused because a combo column's text matched no item: the selection did not move, so they would land in the same cell;
+- they have been held for more than 2 seconds, as when `OnUpdate` waits on a dialog: by then they are unlikely to be meant for the grid.
+
+Keys pressed during a commit that a click or `CommitEditAsync()` started are not held; no editor opens for them until `OnUpdate` returns.
 
 ### Date and time entry
 

@@ -21,7 +21,58 @@ public partial class NxGrid<T>
     private const string KeySelectAll  = "a";
     private const string KeyFillDown   = "d";
 
+    // Keys that arrive while a key's commit is in flight, held for replay. See docs/behavior.md, "Typing across a commit".
+    private readonly List<KeyboardEventArgs> deferredKeys = [];
+    private long deferredSince;
+    private int keyHandlerDepth;
+
     private async Task OnGridKeyDown(KeyboardEventArgs args)
+    {
+        if (DeferKey(args)) return;
+        keyHandlerDepth++;
+        try { await HandleGridKeyDown(args); }
+        finally { keyHandlerDepth--; }
+        await ReplayDeferredKeys();
+    }
+
+    private async Task OnEditInputKeyDown(KeyboardEventArgs args)
+    {
+        if (DeferKey(args)) return;
+        keyHandlerDepth++;
+        try { await HandleEditKeyDown(args); }
+        finally { keyHandlerDepth--; }
+        await ReplayDeferredKeys();
+    }
+
+    // A key typed while an earlier key's commit awaits the host lands in the editor being closed or on a
+    // grid that opens no editor yet; hold it instead of losing it.
+    private bool DeferKey(KeyboardEventArgs args)
+    {
+        if (keyHandlerDepth == 0 || string.IsNullOrEmpty(args.Key)) return false;
+        if (commitInFlight == null && !newRowInFlight) return false;
+        if (deferredKeys.Count == 0) deferredSince = Environment.TickCount64;
+        deferredKeys.Add(args);
+        return true;
+    }
+
+    private async Task ReplayDeferredKeys()
+    {
+        if (keyHandlerDepth > 0 || deferredKeys.Count == 0) return;
+        // Held over 2 s means the host stalled (a dialog); keys released that late would land somewhere unexpected.
+        if (Environment.TickCount64 - deferredSince > 2000)
+        {
+            deferredKeys.Clear();
+            return;
+        }
+        while (deferredKeys.Count > 0 && keyHandlerDepth == 0)
+        {
+            var next = deferredKeys[0];
+            deferredKeys.RemoveAt(0);
+            await OnGridKeyDown(next);
+        }
+    }
+
+    private async Task HandleGridKeyDown(KeyboardEventArgs args)
     {
         if (isEditing)
         {
@@ -30,7 +81,7 @@ public partial class NxGrid<T>
             if (IsPrintableKey(args))
                 OnEditInputChange(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = editValue + args.Key });
             else
-                await OnEditInputKeyDown(args);
+                await HandleEditKeyDown(args);
             return;
         }
 

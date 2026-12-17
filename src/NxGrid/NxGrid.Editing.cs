@@ -143,6 +143,7 @@ public partial class NxGrid<T>
                 else if (!column.ComboBoxAllowCustom
                          && (column.ComboBoxSource != null || column.ParseAndBuildApply(editValue).apply == null))
                 {
+                    deferredKeys.Clear();   // the selection did not move, so keys typed for the next cell would land here
                     await CancelEdit();
                     return;
                 }
@@ -255,6 +256,7 @@ public partial class NxGrid<T>
 
     private void OnEditInputChange(ChangeEventArgs args)
     {
+        if (commitInFlight != null) return;   // typed into the closing editor; its keydown was deferred for the next cell
         editValue = args.Value?.ToString() ?? "";
         pickIsLive = false;   // typing anchors the last pick; the next one starts a new reference
 
@@ -374,7 +376,7 @@ public partial class NxGrid<T>
         if (jsInterop != null) await jsInterop.FocusGrid();
     }
 
-    private async Task OnEditInputKeyDown(KeyboardEventArgs args)
+    private async Task HandleEditKeyDown(KeyboardEventArgs args)
     {
         var isComboColumn        = isEditing && editCol >= 0 && visibleColumns[editCol].IsComboColumn;
         var isMultiLineColumn    = isEditing && editCol >= 0 && visibleColumns[editCol].IsMultiLineColumn;
