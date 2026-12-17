@@ -608,6 +608,11 @@
   align-items: flex-start;
   gap: 6px;
   margin-bottom: 4px;
+  user-select: none;
+}
+
+.nx-grid-filter-count {
+  color: var(--nx-grid-muted-fg);
 }
 
 .nx-grid-filter-item input[type=checkbox] {

@@ -8,6 +8,7 @@ namespace NxGrid.Tests;
 
 // SortValue sorts and filters on a value other than the edited text. See docs/behavior.md, "Sorting".
 [TestFixture]
+[SetCulture("en-US")]
 public class NxGridSortValueTests : BunitContext
 {
     private class Row
@@ -59,14 +60,16 @@ public class NxGridSortValueTests : BunitContext
         Assert.That(CellTexts(cut), Is.EqualTo(new[] { "9'-0\"", "10'-0\"", "10'-6\"" }));
     }
 
-    [Test]
-    public async Task WithoutSortValue_SortsTheText()
+    // Natural text order reads 6.5 as 6, 5 and 6.25 as 6, 25; only SortValue knows 6.25 is smaller
+    [TestCase(true,  new[] { "10'-6.25\"", "10'-6.5\"" })]
+    [TestCase(false, new[] { "10'-6.5\"", "10'-6.25\"" })]
+    public async Task DecimalInches_OnlySortValueOrdersThem(bool withSortValue, string[] expected)
     {
-        var cut = RenderGrid(Rows(), withSortValue: false);
+        var cut = RenderGrid([new() { Length = 126.5 }, new() { Length = 126.25 }], withSortValue);
 
         await cut.Find(".nx-grid-column-title").TriggerEventAsync("onclick", new EventArgs());
 
-        Assert.That(CellTexts(cut), Is.EqualTo(new[] { "10'-0\"", "10'-6\"", "9'-0\"" }));
+        Assert.That(CellTexts(cut), Is.EqualTo(expected));
     }
 
     [Test]

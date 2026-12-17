@@ -72,7 +72,8 @@
     <p class="doc-note">
         The opposite split to <code>Display</code>: <code>Property</code> is the feet-and-inches text the
         user sees and edits (its setter parses it back to inches), and <code>SortValue</code> is the
-        number to sort on. Sort the Length column — <code>9'-0"</code> comes before <code>10'-0"</code> —
+        number to sort on. Sort the Length column — <code>10'-6.25"</code> comes before <code>10'-6.5"</code>,
+        where the text alone would sort them the other way —
         then press <kbd class="doc-kbd">F2</kbd> on a cell: the editor opens on the text. Type
         <code>12'-3"</code>, <code>8'</code> or <code>40</code> (inches).
     </p>
@@ -156,6 +157,22 @@
 </div>
 
 <div class="doc-section">
+    <h2>Filter Value List</h2>
+    <p class="doc-note">
+        Open a column's ▾ menu: the values are listed in the column's ascending sort order — numbers
+        numerically, dates oldest first, text in natural order (W1, W2 … W10) — with <code>(Blanks)</code> last. <strong>Shipped</strong> holds
+        times but is formatted as a date, so each day is one value. Click a value, then Shift+click another
+        to tick or untick everything between them. The count beside <code>(Select All)</code> is the number
+        of values listed, and follows the search box.
+    </p>
+    <NxGrid T="Shipment" Data="@shipments" Cursor="@NxGridCursor.Cell" HasColumnMenu="true">
+        <NxGridColumn Property="@(x => x.Control)" Title="Control No." Width="120" Alignment="NxGridColumnAlignment.Right" />
+        <NxGridColumn Property="@(x => x.Shipped)" Title="Shipped"     Width="120" Format="MM/dd/yy" />
+        <NxGridColumn Property="@(x => x.Mark)"    Title="Mark"        Width="120" />
+    </NxGrid>
+</div>
+
+<div class="doc-section">
     <h2>FitContent</h2>
     <p class="doc-note">
         Columns automatically size to fit their widest data value on first render and whenever
@@ -199,6 +216,13 @@
 </div>
 
 @code {
+    record Shipment(int Control, DateTime Shipped, string Mark);
+
+    List<Shipment> shipments = Enumerable.Range(0, 24).Select(i => new Shipment(
+        Control: (i * 7) % 24 + 1,
+        Shipped: new DateTime(2026, 11, 28).AddDays(i % 9 * 4).AddHours(7 + i % 5),
+        Mark:    i % 6 == 5 ? "" : $"W{i % 12 + 1}")).ToList();
+
     string GetDeptBadgeStyle(Person p) => p.Department switch
     {
         "Engineering" => "background:#dbeafe;color:#1e40af;padding:2px 9px;border-radius:10px;font-size:12px;font-weight:600;white-space:nowrap;",
@@ -236,11 +260,12 @@
 
     List<PieceLength> pieceLengths =
     [
-        new() { Mark = "W001", Length = 126 },
+        new() { Mark = "W001", Length = 126.5 },
         new() { Mark = "W002", Length = 108 },
         new() { Mark = "W003", Length = 144 },
         new() { Mark = "C101", Length = 30 },
         new() { Mark = "C102", Length = 222 },
+        new() { Mark = "C103", Length = 126.25 },
     ];
 
     void HandlePieceLengthUpdate(NxGridUpdateArgs<PieceLength> args)

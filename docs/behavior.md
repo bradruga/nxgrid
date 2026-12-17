@@ -98,6 +98,8 @@ When the grid has no `ChildContent` (no `<NxGridColumn>` children declared), it 
 
 **Priority:** the most recently sorted column is always the primary sort (highest priority). All prior sorts remain active as tiebreakers in the order they were applied, oldest first. The sort arrow is shown only on the primary sort column; secondary and lower columns show no arrow.
 
+**Text sorts in natural order**, as Windows Explorer sorts file names: runs of digits compare as numbers, so `W2` comes before `W10` and `2` before `10`, and letters compare case-insensitively in the current culture. Applies to `string` sort keys only; numbers, dates and enums compare as their own types.
+
 **Null/empty values sort to the bottom** regardless of ascending or descending direction. The sort predicate pushes rows where the cell value is null or whitespace-only to the end before applying the primary comparison. This blank-pushing applies at every level of the sort stack.
 
 **Sort key:** `SortValue` when the column sets it, otherwise `Property`, otherwise `Display`. If none is set, the column cannot be sorted. The same value drives filtering and the selection status bar's sum and average.
@@ -108,7 +110,7 @@ When the grid has no `ChildContent` (no `<NxGridColumn>` children declared), it 
 <NxGridColumn Property="@(x => x.LengthText)" SortValue="@(x => x.Length)" />
 ```
 
-`10'-6"` displays, copies and opens in the editor as text, and the text is written back through `LengthText`'s setter; sorting compares `Length`, so `9'-0"` comes before `10'-0"`. Compare `Display`, which is the opposite split — `Property` is the number that sorts and is edited, `Display` only changes what the cell shows.
+`10'-6"` displays, copies and opens in the editor as text, and the text is written back through `LengthText`'s setter; sorting compares `Length`, so `10'-6.25"` comes before `10'-6.5"`, which the text alone, even in natural order, would put the other way round. Compare `Display`, which is the opposite split — `Property` is the number that sorts and is edited, `Display` only changes what the cell shows.
 
 **Per-column opt-out:** `Sortable="false"` makes a column unsortable by the user. The header title stops responding to clicks and the column menu omits Sort Ascending / Sort Descending / Clear Sort. The same applies to a column with no sort key. A sort saved under `StateKey` for a column that is no longer sortable is ignored on restore.
 
@@ -139,6 +141,14 @@ Multiple columns can be filtered simultaneously; each filter is applied in colum
 Filters are applied before sort, so the sort operates on the already-filtered dataset.
 
 The column menu's filter panel populates itself from the current `Data` list (not `filteredData`), showing all distinct values. Values are obtained via the same `Property ?? Display` key used for sort/filter.
+
+**Value list order.** The list follows the column's ascending sort: numbers numerically (1, 2, 10), dates oldest first, enums in declared order, bools No then Yes, text in natural order (W1, W2, W10). `(Blanks)` is always last. The counts in the labels play no part in the order.
+
+**Date-only columns list one value per day.** A `DateTime` column whose format has no hour (see [Date and time entry](#date-and-time-entry)) filters by the date alone, so values whose hidden times differ are one entry, and ticking it keeps every row on that day.
+
+**Shift+click** ticks or unticks a range: click one value, then Shift+click another, and every listed value between them, inclusive, takes the state of the one Shift+clicked. Only values the search is showing are touched.
+
+**Unique count.** `(n unique)` beside `(Select All)` is the number of values listed: it follows the search box and reflects the other columns' filters.
 
 A filter that hides a selected row drops that row from the selection and fires `OnSelectionChanged`; clearing the filter does not bring it back. See [Selection across sort and filter](#selection-across-sort-and-filter).
 

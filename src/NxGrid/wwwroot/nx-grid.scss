@@ -689,6 +689,11 @@ $nx-grid-readonly-bg:     rgba(128, 128, 128, 0.14) !default;
     align-items: flex-start;
     gap: 6px;
     margin-bottom: 4px;
+    user-select: none;  // Shift+click ticks a range rather than selecting the labels' text
+}
+
+.nx-grid-filter-count {
+    color: var(--nx-grid-muted-fg);
 }
 
 .nx-grid-filter-item input[type="checkbox"] {

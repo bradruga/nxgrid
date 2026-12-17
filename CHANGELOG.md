@@ -9,11 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Shift+click in a column filter's value list ticks or unticks every value between the last one clicked and this one.
+- The column filter shows how many values it lists, `(n unique)`, beside `(Select All)`.
 - **Copy with formatting** in the cell context menu copies the selection with headers as an HTML table next to the plain text, so a paste into Excel or Outlook keeps cell borders, each cell's alignment and its `CellStyle` background, text color and font. CSS variables are copied as their current colors. Hide it with `ShowCopyWithFormatting="false"`.
 - Date shorthand on `DateTime` columns: `0503`, `050327`, `05032027`, `5/3`, `5-3-27` and `wed 5/3` enter dates, with month and day in the current culture's order.
 
 ### Changed
 
+- Text columns sort in natural order, as Windows Explorer sorts file names: `W2` before `W10`, `2` before `10`, case ignored.
+- The column filter lists values in the column's sort order — numbers numerically, dates oldest first — with `(Blanks)` last; before, the list was sorted by its label text.
+- A date-only `DateTime` column (format with no hour) filters by day: a date whose rows hold different times is one value in the filter list, not one per time.
 - The fill handle now fills what Excel's does. Text ending in a number counts up (W101 → W102, keeping leading zeros), and down when filling up or left, a single number is copied instead of counting up, several numbers follow their trend line, uneven dates and texts repeat, and plain text repeats the whole selection (a, b → a, b, a, b) instead of its last cell.
 - A `DateTime` column whose format has no hour no longer reads digits as a time: `0503` is May 3, not 5:03 AM today, and a committed value never carries a time of day.
 - Ctrl/⌘+D fills from the row the selection was started on. A selection made bottom-up (click the row holding the value, Shift+click a row above) now fills up from that row instead of overwriting it with the top row. Top-down selections behave as before.
@@ -21,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Sorting a column whose values don't implement `IComparable`, or mix types, no longer throws; those values sort by their text.
 - Dragging the fill handle in the rightmost column no longer shows a horizontal scrollbar until the mouse is released; the fill preview sat one border-width to the right of the cells.
 - The cursor stays a crosshair for the whole fill-handle drag; before, it changed back to the grid's cell cursor over the cells.
 

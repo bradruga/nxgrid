@@ -190,16 +190,16 @@ public partial class NxGrid<T>
         var primaryGetter = primary.EffectiveSortGetter!;
 
         IOrderedEnumerable<T> ordered = primary.SortState == 1
-            ? items.OrderBy(x => string.IsNullOrWhiteSpace(primaryGetter(x)?.ToString())).ThenBy(primaryGetter)
-            : items.OrderBy(x => string.IsNullOrWhiteSpace(primaryGetter(x)?.ToString())).ThenByDescending(primaryGetter);
+            ? items.OrderBy(x => string.IsNullOrWhiteSpace(primaryGetter(x)?.ToString())).ThenBy(primaryGetter, NaturalOrderComparer.Instance)
+            : items.OrderBy(x => string.IsNullOrWhiteSpace(primaryGetter(x)?.ToString())).ThenByDescending(primaryGetter, NaturalOrderComparer.Instance);
 
         for (var i = active.Count - 2; i >= 0; i--)
         {
             var col = active[i];
             var getter = col.EffectiveSortGetter!;
             ordered = col.SortState == 1
-                ? ordered.ThenBy(x => string.IsNullOrWhiteSpace(getter(x)?.ToString())).ThenBy(getter)
-                : ordered.ThenBy(x => string.IsNullOrWhiteSpace(getter(x)?.ToString())).ThenByDescending(getter);
+                ? ordered.ThenBy(x => string.IsNullOrWhiteSpace(getter(x)?.ToString())).ThenBy(getter, NaturalOrderComparer.Instance)
+                : ordered.ThenBy(x => string.IsNullOrWhiteSpace(getter(x)?.ToString())).ThenByDescending(getter, NaturalOrderComparer.Instance);
         }
 
         return ordered.ToList();

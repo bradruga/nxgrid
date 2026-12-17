@@ -1134,10 +1134,13 @@
         return data.Where(x => filterStrings.Contains(GetNormalizedValue(x)?.ToString())).ToList();
     }
 
+    // A date-only column filters by day, so times hidden by the format don't split one date into several values
     public object? GetNormalizedValue(T item)
     {
         var getter = EffectiveSortGetter;
-        return getter == null ? null : NormalizeObject(getter(item));
+        if (getter == null) return null;
+        var value = NormalizeObject(getter(item));
+        return value is DateTime dt && IsDateOnlyFormat ? dt.Date : value;
     }
 
     private static object? NormalizeObject(object? value)

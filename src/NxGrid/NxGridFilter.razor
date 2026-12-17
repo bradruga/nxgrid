@@ -62,6 +62,7 @@
             <label for="select-all">
                 (Select All)
             </label>
+            <span class="nx-grid-filter-count">(@filteredItems.Count.ToString("#,0") unique)</span>
         </div>
 
         <Virtualize Items="@filteredItems" ItemSize="22">
@@ -69,6 +70,7 @@
                 <input id="@context.Id"
                        type="checkbox"
                        checked="@context.Selected"
+                       @onclick="@(args => shiftClick = args.ShiftKey)"
                        @oninput="@(args => OnItemChanged(context, args))"/>
                 <label for="@context.Id" title="@context.Label">
                     @context.Label
@@ -105,6 +107,10 @@
     private string? loadedColumnTitle;
     private string? searchText;
 
+    // The last value clicked, and whether the click now being handled held Shift (its click event precedes input)
+    private FilterItem? rangeAnchor;
+    private bool shiftClick;
+
     private bool useDateFilter;
     private string? searchDateFrom;
     private string? searchDateThru;
@@ -138,7 +144,9 @@
                 Label = x.Key.Value == null ? $"(Blanks) ({x.Count():#,0})" : $"{x.Key.Text} ({x.Count():#,0})",
                 Selected = Column.FilterState.Count == 0 || Column.FilterState.Select(v => v?.ToString()).Contains(x.Key.Value?.ToString())
             })
-            .OrderBy(x => x.Label).ToList();
+            // The column sort's order: blanks last, then the typed value (numbers, dates, enum order, text naturally)
+            .OrderBy(x => x.Key == null).ThenBy(x => x.Key, NaturalOrderComparer.Instance).ThenBy(x => x.DisplayName)
+            .ToList();
 
         // Sizes the value list up front so the menu does not change width as the virtualized rows scroll.
         longestLabel = filterItems.Count == 0 ? 0 : filterItems.Max(x => x.Label.Length);
@@ -163,9 +171,19 @@
         StateHasChanged();
     }
 
+    // Shift+click sets every listed value from the last one clicked through this one to this one's new state
     private void OnItemChanged(FilterItem item, ChangeEventArgs args)
     {
         item.Selected = (bool?)args.Value == true;
+        var from = rangeAnchor == null ? -1 : filteredItems.IndexOf(rangeAnchor);
+        if (shiftClick && from >= 0)
+        {
+            var to = filteredItems.IndexOf(item);
+            for (var i = Math.Min(from, to); i <= Math.Max(from, to); i++)
+                filteredItems[i].Selected = item.Selected;
+        }
+        shiftClick = false;
+        rangeAnchor = item;
         selectAll = filteredItems.All(x => x.Selected);
         StateHasChanged();
     }
