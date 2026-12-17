@@ -25,10 +25,12 @@ public partial class NxGrid<T>
     {
         if (isEditing)
         {
-            // The editor stops propagation of its own keys, so a printable key that still reaches
-            // the grid was typed before the editor took focus. Append it rather than drop it.
+            // The editor stops propagation of its own keys, so a key that still reaches the grid was
+            // typed before the editor took focus. Append a printable key; give the rest to the editor.
             if (IsPrintableKey(args))
                 OnEditInputChange(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = editValue + args.Key });
+            else
+                await OnEditInputKeyDown(args);
             return;
         }
 

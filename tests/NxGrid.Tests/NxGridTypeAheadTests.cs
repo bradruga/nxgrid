@@ -77,7 +77,6 @@ public class NxGridTypeAheadTests : BunitContext
         Assert.That(EditorValue(cut), Is.EqualTo("Ann!"));
     }
 
-    [TestCase("ArrowDown", false)]
     [TestCase("Backspace", false)]
     [TestCase("c", true)]
     public async Task NonPrintableOrModifiedKeys_ReachingTheGrid_LeaveTheEditorAlone(string key, bool ctrl)

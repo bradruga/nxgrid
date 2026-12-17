@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - On .NET 11, a row appended while the grid was scrolled to the bottom stayed blank when `SelectCell`, keyboard navigation or another scroll-into-view moved to it. Only a mouse-wheel scroll rendered it.
+- Enter, Tab, Escape or an arrow pressed right after the first typed character, before the editor took focus, was dropped and left the editor open. They now commit, cancel or move as they would in the editor.
 
 ## [0.6.0] - 2026-12-17
 

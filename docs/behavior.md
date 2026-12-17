@@ -377,7 +377,7 @@ When `ShowReadOnlyStyling` is `true` (the default) and the grid has an `OnUpdate
 | Double-click | Existing cell value (cursor at end) |
 | Any printable character | That character only (existing value replaced) |
 
-Modifier keys (Ctrl, Alt, Meta) suppress the printable-character trigger, so Ctrl+C does not open the editor. A `CheckBox` column never opens one from a printable key. Characters typed after the first one but before the editor has mounted and taken focus (one server round-trip on Blazor Server) still reach the grid, and are appended to the edit value rather than dropped.
+Modifier keys (Ctrl, Alt, Meta) suppress the printable-character trigger, so Ctrl+C does not open the editor. A `CheckBox` column never opens one from a printable key. Characters typed after the first one but before the editor has mounted and taken focus (one server round-trip on Blazor Server) still reach the grid, and are appended to the edit value rather than dropped. Enter, Shift+Enter, Tab, Shift+Tab, Escape, the arrows and F2 pressed in that window act exactly as they would in the editor, so a fast `5` Enter commits and moves down. Keys the editor leaves to the browser are dropped in that window: Backspace, Delete, Ctrl+C and the like, and Shift+Enter in a `MultiLine` cell.
 
 ### Committing an edit
 
