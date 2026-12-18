@@ -316,7 +316,11 @@ class NxGrid {
             if (newFocus && gridEl.contains(newFocus)) return;
             // Only act when an edit input is present (isEditing on C# side).
             if (!gridEl.querySelector(editInputSel)) return;
-            this.dotNetObjectReference.invokeMethodAsync('OnGridFocusLost');
+            // A render that removes the focused editor also fires this, mid-batch, when WebAssembly can't call
+            // .NET. Wait for the batch to finish and skip that case: the edit is already over.
+            queueMicrotask(() => {
+                if (e.target.isConnected) this.dotNetObjectReference.invokeMethodAsync('OnGridFocusLost');
+            });
         };
         // Tabbing into the grid focuses the container itself, which leaves the keyboard with
         // nothing to act on when no cell is selected. Report keyboard-driven focus so the C#

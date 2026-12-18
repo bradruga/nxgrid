@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Keys typed while an editor waited to open on a slow `OnEditing` or `OnUpdating`, such as one taking an edit lock, were mishandled: a second character raised `OnUpdating` again while the first was still running, and Enter or Tab moved the selection before the editor opened on the old cell. They are now held and replayed once the editor opens, and dropped if the edit is refused.
 - Space pressed again on a checkbox cell while the first toggle's `OnUpdating` or `OnUpdate` was still running set the same value twice and ran the handlers at the same time. Keys pressed during a Space toggle are now held and replayed once it finishes, so the second Space toggles back.
+- In Blazor WebAssembly, the browser console logged `Assertion failed - heap is currently locked` when an editor closed after an `OnUpdate` that awaited.
 
 ## [0.6.1] - 2026-12-17
 
