@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-18
+
 ### Fixed
 
 - Keys typed while an editor waited to open on a slow `OnEditing` or `OnUpdating`, such as one taking an edit lock, were mishandled: a second character raised `OnUpdating` again while the first was still running, and Enter or Tab moved the selection before the editor opened on the old cell. They are now held and replayed once the editor opens, and dropped if the edit is refused.
