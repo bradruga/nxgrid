@@ -409,7 +409,7 @@ async Task TakeLock(NxGridUpdatingArgs<PieceDto> args) =>
     args.Cancel = !await lockService.TryBeginEditAsync();
 ```
 
-`args.Kind`, `args.Rows` and `args.Columns` say what is about to change, if the check depends on it.
+`args.Kind`, `args.Rows` and `args.Columns` say what is about to change, if the check depends on it. Keys typed while `TakeLock` runs for an editor are held and land in it once it opens, so the first keystrokes of a session aren't lost to the round trip.
 
 ### Editing text that sorts by a number
 

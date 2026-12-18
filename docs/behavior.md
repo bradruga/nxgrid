@@ -354,7 +354,7 @@ For bulk operations (paste, delete, Ctrl+Enter, Ctrl+D, drag-fill), editability 
 
 | `Kind` | Raised | Refused |
 |---|---|---|
-| `Edit` | When an editor is about to open, after `OnEditing`. The commit does not raise it again. | No editor opens. |
+| `Edit` | When an editor is about to open, after `OnEditing`. The commit does not raise it again. Keys typed while it runs are held for the editor (see [Typing across a commit](#typing-across-a-commit)). | No editor opens. |
 | `Paste` | After the cells to write are worked out. | Nothing is written; the selection doesn't move. |
 | `Cut` | For the paste that completes a cut — once for the whole move, source and destination. | Nothing is written and the cut stays pending. |
 | `Clear` | Delete, after the cells to clear are worked out. | Nothing is cleared. |
@@ -417,14 +417,17 @@ While `OnUpdate` is pending no new editor opens. Keys typed meanwhile are held a
 
 #### Typing across a commit
 
-A commit started by a key (Enter, Tab, an arrow, or the Enter/Tab that adds a new row) takes one server round trip plus however long `OnUpdate` runs. Keys pressed in that time would otherwise land in the editor being closed, or on a grid that opens no editor yet, and be lost. The grid holds them and, once the commit and any new row have settled, replays them in order as if they had just been pressed. Keying `W12` Enter `W13` Enter at full speed therefore fills two cells.
+A commit started by a key (Enter, Tab, an arrow, or the Enter/Tab that adds a new row) takes one server round trip plus however long `OnUpdate` runs. Keys pressed in that time would otherwise land in the editor being closed, or on a grid that opens no editor yet, and be lost. An edit started by a key (a typed character or F2) likewise waits on `OnEditing` and `OnUpdating` before its editor opens — a database round trip when `OnUpdating` takes an edit lock. Keys pressed in that time would otherwise start a second edit, asking the host again, or move the selection before the editor opened. The grid holds them and, once the commit, any new row or the editor opening has settled, replays them in order as if they had just been pressed. Keying `W12` Enter `W13` Enter at full speed therefore fills two cells, however long the first edit's lock takes.
+
+Space on a checkbox cell is held over in the same way: keys pressed while its `OnEditing`, `OnUpdating` and `OnUpdate` run are replayed once they return. Space pressed twice therefore toggles the cell there and back, and Space, ↓, Space ticks two rows with the handlers running one after the other. A refused toggle does not discard the keys behind it, since each acts on its own.
 
 Held keys are discarded instead of replayed when:
 
 - the commit was refused because a combo column's text matched no item: the selection did not move, so they would land in the same cell;
+- the edit they followed was refused (`OnEditing` or `OnUpdating` set `Cancel`): no editor opened for them;
 - they have been held for more than 2 seconds, as when `OnUpdate` waits on a dialog: by then they are unlikely to be meant for the grid.
 
-Keys pressed during a commit that a click or `CommitEditAsync()` started are not held; no editor opens for them until `OnUpdate` returns.
+Keys pressed during a commit that a click or `CommitEditAsync()` started are not held; no editor opens for them until `OnUpdate` returns. Nor are keys pressed while an edit that a double-click or `BeginEditAsync` started waits on the host: a typed character opens no second editor, and other keys act on the grid at once. Keys pressed while a clicked checkbox's toggle is pending act at once too.
 
 ### Date and time entry
 

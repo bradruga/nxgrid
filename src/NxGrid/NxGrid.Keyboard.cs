@@ -21,7 +21,7 @@ public partial class NxGrid<T>
     private const string KeySelectAll  = "a";
     private const string KeyFillDown   = "d";
 
-    // Keys that arrive while a key's commit is in flight, held for replay. See docs/behavior.md, "Typing across a commit".
+    // Keys that arrive while a key's edit start, commit or checkbox toggle is in flight, held for replay. See docs/behavior.md, "Typing across a commit".
     private readonly List<KeyboardEventArgs> deferredKeys = [];
     private long deferredSince;
     private int keyHandlerDepth;
@@ -44,12 +44,12 @@ public partial class NxGrid<T>
         await ReplayDeferredKeys();
     }
 
-    // A key typed while an earlier key's commit awaits the host lands in the editor being closed or on a
-    // grid that opens no editor yet; hold it instead of losing it.
+    // A key typed while an earlier key's edit start, commit or checkbox toggle awaits the host would act on a
+    // grid that has not caught up with that key; hold it instead.
     private bool DeferKey(KeyboardEventArgs args)
     {
         if (keyHandlerDepth == 0 || string.IsNullOrEmpty(args.Key)) return false;
-        if (commitInFlight == null && !newRowInFlight) return false;
+        if (commitInFlight == null && !newRowInFlight && !editStartInFlight && !checkboxToggleInFlight) return false;
         if (deferredKeys.Count == 0) deferredSince = Environment.TickCount64;
         deferredKeys.Add(args);
         return true;

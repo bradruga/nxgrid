@@ -132,7 +132,9 @@
         <code>OnUpdating</code> fires before every change — an editor opening, paste, cut-paste,
         <kbd class="doc-kbd">Delete</kbd>, <kbd class="doc-kbd">Ctrl</kbd>+<kbd class="doc-kbd">Enter</kbd>,
         drag-fill — so a page that must take an edit lock checks in one place. Here the lock is a
-        checkbox: clear it and every kind of change is refused before anything is written.
+        checkbox: clear it and every kind of change is refused before anything is written. Each check
+        takes 300 ms, like a lock service round trip; type a word into a cell at full speed and every
+        key still lands in the editor.
     </p>
     <div class="doc-controls">
         <label style="font-size:13px;"><input type="checkbox" @bind="lockAvailable" /> Edit lock available</label>
@@ -307,8 +309,9 @@
     bool lockAvailable = true;
     string updatingLog = "none yet";
 
-    void HandleUpdating(NxGridUpdatingArgs<Person> args)
+    async Task HandleUpdating(NxGridUpdatingArgs<Person> args)
     {
+        await Task.Delay(300);   // a lock service round trip
         args.Cancel = !lockAvailable;
         updatingLog = $"{args.Kind}, {args.Rows.Count} row(s) — {(args.Cancel ? "refused" : "allowed")}";
     }

@@ -10,11 +10,15 @@ public partial class NxGrid<T>
     private const string KeyShiftEnter = "ShiftEnter";
     private const string KeyShiftTab   = "ShiftTab";
 
+    // Set while StartEditing awaits OnEditing/OnUpdating; keys typed meanwhile are held (see DeferKey)
+    private bool editStartInFlight;
+
     // raiseBlocked: false for programmatic opens (BeginEditAsync, new row), which stay silent
     private async Task StartEditing(int row, int col, string? initialChar, bool initiatedByF2 = false, bool raiseBlocked = true)
     {
         if (SelectionMode == NxGridSelectionMode.None) return;
         if (commitInFlight != null) return;   // no new editor until the host's OnUpdate returns
+        if (editStartInFlight) return;   // the host is still deciding on the last one
         if (IsCoveredCell(row, col)) return;   // only a span's anchor opens an editor
         var column = visibleColumns[col];
         if (!OnUpdate.HasDelegate) return;
@@ -26,14 +30,19 @@ public partial class NxGrid<T>
             return;
         }
 
-        if (OnEditing.HasDelegate)
+        editStartInFlight = true;
+        try
         {
-            var editingArgs = new NxGridEditingArgs<T> { Row = filteredData[row], Column = column };
-            await OnEditing.InvokeAsync(editingArgs);
-            if (editingArgs.Cancel) return;
-        }
+            if (OnEditing.HasDelegate)
+            {
+                var editingArgs = new NxGridEditingArgs<T> { Row = filteredData[row], Column = column };
+                await OnEditing.InvokeAsync(editingArgs);
+                if (editingArgs.Cancel) { deferredKeys.Clear(); return; }   // they were typed into an editor that never opened
+            }
 
-        if (!await RaiseUpdating(NxGridUpdateKind.Edit, [filteredData[row]], [column])) return;
+            if (!await RaiseUpdating(NxGridUpdateKind.Edit, [filteredData[row]], [column])) { deferredKeys.Clear(); return; }
+        }
+        finally { editStartInFlight = false; }
 
         // Combo columns pre-populate the input with the display value so the inline filter
         // starts from the text the user sees. All other columns use the raw property value
@@ -1015,7 +1024,17 @@ public partial class NxGrid<T>
         list.Add(new NxGridCellChange<T> { Column = column, OldValue = oldValue, NewValue = typedValue, ApplyAction = applyAction });
     }
 
+    // Set while a checkbox toggle awaits the host; keys typed meanwhile are held (see DeferKey)
+    private bool checkboxToggleInFlight;
+
     private async Task OnCheckboxToggleCell(int row, int col)
+    {
+        checkboxToggleInFlight = true;
+        try { await ToggleCheckboxCell(row, col); }
+        finally { checkboxToggleInFlight = false; }
+    }
+
+    private async Task ToggleCheckboxCell(int row, int col)
     {
         var column = visibleColumns[col];
         if (!OnUpdate.HasDelegate) return;
